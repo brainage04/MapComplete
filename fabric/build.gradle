@@ -3,6 +3,11 @@ productionGameTests {
     clientJvmArgs.add("-Xmx3g")
 }
 
+dependencies {
+    testImplementation "maven.modrinth:wdl:${rootProject.wdl_version}"
+    gametestCompileOnly "maven.modrinth:wdl:${rootProject.wdl_version}"
+}
+
 // -PwdlJar=<path to an Archive World Downloader jar> loads that jar into the client GameTest, which
 // then also starts a real download and checks the capture against the saved region files.
 def wdlJar = providers.gradleProperty("wdlJar").orNull

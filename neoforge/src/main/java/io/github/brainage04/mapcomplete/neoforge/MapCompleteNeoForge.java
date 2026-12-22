@@ -6,6 +6,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -17,7 +18,8 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = MapComplete.MOD_ID, dist = Dist.CLIENT)
 public final class MapCompleteNeoForge {
     public MapCompleteNeoForge(final IEventBus modBus) {
-        MapComplete.initialize(FMLPaths.CONFIGDIR.get());
+        MapComplete.initialize(
+                FMLPaths.CONFIGDIR.get(), ModList.get().isLoaded(MapComplete.DOWNLOADER_ID));
         modBus.addListener(MapCompleteNeoForge::registerKeys);
         modBus.addListener(MapCompleteNeoForge::registerLayers);
         NeoForge.EVENT_BUS.addListener(MapCompleteNeoForge::registerCommands);

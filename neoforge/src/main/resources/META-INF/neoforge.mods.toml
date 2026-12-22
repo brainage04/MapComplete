@@ -13,6 +13,9 @@ iconFile="assets/mapcomplete/icon.png"
 logoFile="assets/mapcomplete/icon.png"
 description='''Tells you when you have received every chunk of a map and when World Downloader has captured them'''
 
+[[mixins]]
+config="mapcomplete.mixins.json"
+
 [[dependencies.mapcomplete]]
 modId="neoforge"
 type="required"

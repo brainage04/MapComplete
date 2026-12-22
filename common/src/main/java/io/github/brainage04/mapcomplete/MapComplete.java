@@ -58,6 +58,8 @@ public final class MapComplete {
 
     private static final int SETTLE_TICKS = 20;
 
+    public static final String DOWNLOADER_ID = "wdl";
+
     private static final int START_TIMEOUT_TICKS = 200;
     private static final double PICK_RANGE = 512.0;
     // ClientChunkCache.calculateStorageRange is private (ClientChunkCache.java:149).
@@ -77,7 +79,7 @@ public final class MapComplete {
     private static final MapTracker TRACKER = new MapTracker(MapCompleteConfig.DEFAULT_GAP);
     private static final Completion COMPLETION = new Completion();
     private static MapCompleteConfig config;
-    private static ICaptureSource capture;
+    private static ICaptureSource capture = ICaptureSource.ABSENT;
     private static ClientLevel trackedLevel;
     private static int levelTicks;
     private static boolean startPending;
@@ -92,9 +94,12 @@ public final class MapComplete {
                 "key." + MOD_ID + "." + name, InputConstants.Type.KEYBOARD, code, CATEGORY);
     }
 
-    public static void initialize(final Path configDirectory) {
+    public static void initialize(final Path configDirectory, final boolean downloaderInstalled) {
         config = MapCompleteConfig.load(configDirectory.resolve(MOD_ID + ".properties"));
         TRACKER.setGap(config.gap());
+        if (downloaderInstalled) {
+            capture = WdlCaptureSource.installed();
+        }
     }
 
     public static void tick(final Minecraft client) {
@@ -138,9 +143,6 @@ public final class MapComplete {
 
     private static void update(
             final Minecraft client, final ClientLevel level, final LocalPlayer player) {
-        if (capture == null) {
-            capture = WdlCaptureSource.detect(MapComplete.class.getClassLoader());
-        }
         final ClientChunkCache chunks = level.getChunkSource();
         final ChunkPos center = player.chunkPosition();
         final int radius =

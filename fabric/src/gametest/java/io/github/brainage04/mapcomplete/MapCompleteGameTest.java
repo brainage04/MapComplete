@@ -7,12 +7,12 @@ import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
 import io.github.brainage04.mapcomplete.core.ChunkKeys;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.MapScan;
+import io.github.brainage04.mapcomplete.mixin.IWdlAccessor;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
@@ -401,24 +401,11 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
 
     private static LongSet wdlIndex(final ClientGameTestContext context) {
         return context.computeOnClient(
-                client -> {
-                    try {
-                        final Class<?> wdl = Class.forName("world.thearchive.wdl.Wdl");
-                        final Field controllerField = wdl.getDeclaredField("controller");
-                        controllerField.setAccessible(true);
-                        final Object controller = controllerField.get(null);
-                        final Object index =
-                                controller.getClass().getMethod("savedChunks").invoke(controller);
-                        final long[] chunks =
-                                (long[])
-                                        index.getClass()
-                                                .getMethod("snapshot", String.class)
-                                                .invoke(index, OVERWORLD);
-                        return new LongOpenHashSet(chunks);
-                    } catch (ReflectiveOperationException e) {
-                        throw new AssertionError("WDL's index is not readable", e);
-                    }
-                });
+                client ->
+                        new LongOpenHashSet(
+                                IWdlAccessor.mapcomplete$controller()
+                                        .savedChunks()
+                                        .snapshot(OVERWORLD)));
     }
 
     private static void flyTo(

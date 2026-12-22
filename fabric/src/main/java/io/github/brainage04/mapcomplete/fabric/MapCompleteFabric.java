@@ -12,7 +12,9 @@ import net.minecraft.resources.Identifier;
 public final class MapCompleteFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        MapComplete.initialize(FabricLoader.getInstance().getConfigDir());
+        final FabricLoader loader = FabricLoader.getInstance();
+        MapComplete.initialize(
+                loader.getConfigDir(), loader.isModLoaded(MapComplete.DOWNLOADER_ID));
         KeyMappingHelper.registerKeyMapping(MapComplete.RESET);
         KeyMappingHelper.registerKeyMapping(MapComplete.PICK_START);
         KeyMappingHelper.registerKeyMapping(MapComplete.TOGGLE_HUD);

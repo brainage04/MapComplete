@@ -24,5 +24,8 @@
 	"suggests": {
 		"wdl": "*"
 	},
+	"mixins": [
+		"mapcomplete.mixins.json"
+	],
 	"accessWidener": "mapcomplete.accesswidener"
 }

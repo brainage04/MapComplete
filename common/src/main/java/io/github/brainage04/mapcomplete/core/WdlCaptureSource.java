@@ -1,72 +1,58 @@
 package io.github.brainage04.mapcomplete.core;
 
+import io.github.brainage04.mapcomplete.mixin.IWdlAccessor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+import java.util.function.Supplier;
+import world.thearchive.wdl.Wdl;
+import world.thearchive.wdl.core.CaptureState;
+import world.thearchive.wdl.core.SavedChunkIndex;
 
 /**
  * The downloader adds a chunk to its saved-chunk index as soon as it has taken the chunk's snapshot
  * for the running download, and clears the index when a download starts and once its save has
- * finished. This source reads that index through the downloader's capture controller ({@code
- * Wdl.controller.savedChunks().snapshot(dimensionId)}) and its state ({@code Wdl.state()}). If any
- * of them is missing, as in a downloader version with other internals, every read reports {@link
- * CaptureSnapshot.EnumKind#UNREADABLE}, so the capture is never confirmed.
+ * finished. {@code Wdl.overlaySavedChunks} is public but empty while the downloader's coverage
+ * overlay is off, so this source reads the index itself. In a downloader version with other
+ * internals, every read reports {@link CaptureSnapshot.EnumKind#UNREADABLE}, so the capture is
+ * never confirmed. Load this class only when the downloader is installed.
  */
 public final class WdlCaptureSource implements ICaptureSource {
-    static final String WDL_CLASS = "world.thearchive.wdl.Wdl";
+    private final Supplier<CaptureState> state;
+    private final Supplier<SavedChunkIndex> savedChunks;
 
-    private final Method state;
-    private final Object index;
-    private final Method snapshot;
-
-    private WdlCaptureSource(final Method state, final Object index, final Method snapshot) {
+    public WdlCaptureSource(
+            final Supplier<CaptureState> state, final Supplier<SavedChunkIndex> savedChunks) {
         this.state = state;
-        this.index = index;
-        this.snapshot = snapshot;
+        this.savedChunks = savedChunks;
     }
 
-    public static ICaptureSource detect(final ClassLoader loader) {
+    /** Reads the installed downloader. */
+    public static ICaptureSource installed() {
         try {
-            return from(Class.forName(WDL_CLASS, false, loader));
-        } catch (ClassNotFoundException | LinkageError e) {
-            return ICaptureSource.ABSENT;
-        }
-    }
-
-    public static ICaptureSource from(final Class<?> wdl) {
-        try {
-            final Method state = wdl.getMethod("state");
-            final Field controllerField = wdl.getDeclaredField("controller");
-            controllerField.setAccessible(true);
-            final Object controller = controllerField.get(null);
-            final Object index = controller.getClass().getMethod("savedChunks").invoke(controller);
-            final Method snapshot = index.getClass().getMethod("snapshot", String.class);
-            if (snapshot.getReturnType() != long[].class) {
-                throw new NoSuchMethodException("snapshot(String) does not return long[]");
-            }
-            return new WdlCaptureSource(state, index, snapshot);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            final String detail = "WDL capture records not readable: " + e;
-            return dimensionId -> CaptureSnapshot.unreadable(detail);
+            return new WdlCaptureSource(
+                    () -> Wdl.state(), () -> IWdlAccessor.mapcomplete$controller().savedChunks());
+        } catch (LinkageError e) {
+            final CaptureSnapshot unreadable = unreadable(e);
+            return dimensionId -> unreadable;
         }
     }
 
     @Override
     public CaptureSnapshot read(final String dimensionId) {
         try {
-            if (!(this.state.invoke(null) instanceof Enum<?> current)) {
-                return CaptureSnapshot.unreadable("WDL state is not an enum");
-            }
             final CaptureSnapshot.EnumKind kind =
-                    switch (current.name()) {
-                        case "RECORDING" -> CaptureSnapshot.EnumKind.RECORDING;
-                        case "SAVING" -> CaptureSnapshot.EnumKind.SAVING;
+                    switch (this.state.get()) {
+                        case RECORDING -> CaptureSnapshot.EnumKind.RECORDING;
+                        case SAVING -> CaptureSnapshot.EnumKind.SAVING;
                         default -> CaptureSnapshot.EnumKind.IDLE;
                     };
-            final long[] chunks = (long[]) this.snapshot.invoke(this.index, dimensionId);
+            final long[] chunks = this.savedChunks.get().snapshot(dimensionId);
             return new CaptureSnapshot(kind, new LongOpenHashSet(chunks), "");
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return CaptureSnapshot.unreadable("WDL capture records not readable: " + e);
+        } catch (RuntimeException | LinkageError e) {
+            return unreadable(e);
         }
+    }
+
+    private static CaptureSnapshot unreadable(final Throwable cause) {
+        return CaptureSnapshot.unreadable("WDL capture records not readable: " + cause);
     }
 }
