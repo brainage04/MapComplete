@@ -60,8 +60,6 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        // film-setting: an open suggestion list would take the Enter that sends a command
-        context.runOnClient(client -> client.options.autoSuggestions().set(false));
         final Properties properties = ClientGameTestServers.flatServerProperties();
         properties.setProperty("view-distance", "3");
         properties.setProperty("simulation-distance", "3");
