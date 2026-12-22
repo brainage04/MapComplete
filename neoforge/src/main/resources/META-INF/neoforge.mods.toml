@@ -11,12 +11,12 @@ authors="brainage04"
 # (NeoForge DefaultModDisplayInfo#icon and #banner).
 iconFile="assets/mapcomplete/icon.png"
 logoFile="assets/mapcomplete/icon.png"
-description='''Shows when every chunk of the current map has been received and captured by Archive World Downloader.'''
+description='''Tells you when you have received every chunk of a map and when World Downloader has captured them'''
 
 [[dependencies.mapcomplete]]
 modId="neoforge"
 type="required"
-versionRange="[${neoforge_version},)"
+versionRange="[26.3.0.99,)"
 ordering="NONE"
 side="CLIENT"
 

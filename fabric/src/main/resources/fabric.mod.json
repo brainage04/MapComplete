@@ -3,7 +3,7 @@
 	"id": "${mod_id}",
 	"version": "${mod_version}",
 	"name": "${mod_name}",
-	"description": "Shows when every chunk of the current map has been received and captured by Archive World Downloader.",
+	"description": "Tells you when you have received every chunk of a map and when World Downloader has captured them",
 	"authors": [
 		"brainage04"
 	],
@@ -16,7 +16,7 @@
 		]
 	},
 	"depends": {
-		"fabricloader": ">=${loader_version}",
+		"fabricloader": ">=0.19.5",
 		"minecraft": "~${minecraft_version}",
 		"java": ">=${java_version}",
 		"fabric-api": "*"
