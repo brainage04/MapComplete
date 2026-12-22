@@ -69,6 +69,11 @@ public final class MapTracker {
         }
     }
 
+    /** The chunks count as unknown again until they have been missing for the new time. */
+    public void forgetNeverArrived() {
+        this.known.values().removeIf(state -> state == NEVER_ARRIVED);
+    }
+
     public MapScan scan() {
         final int link = this.gap + 1;
         final LongOpenHashSet map = new LongOpenHashSet();

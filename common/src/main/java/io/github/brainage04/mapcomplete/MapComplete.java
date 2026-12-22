@@ -81,6 +81,7 @@ public final class MapComplete {
     private static final MapTracker TRACKER = new MapTracker(MapCompleteConfig.DEFAULT_GAP);
     private static final Completion COMPLETION = new Completion();
     private static MapCompleteConfig config;
+    private static int neverArrivedSeconds;
     private static ICaptureSource capture = ICaptureSource.ABSENT;
     private static ClientLevel trackedLevel;
     private static int levelTicks;
@@ -99,7 +100,7 @@ public final class MapComplete {
 
     public static void initialize(final Path configDirectory, final boolean downloaderInstalled) {
         config = new MapCompleteConfig(configDirectory.resolve(MOD_ID + ".json"));
-        TRACKER.setGap(config.values().gap);
+        applySettings();
         if (downloaderInstalled) {
             capture = WdlCaptureSource.installed();
         }
@@ -157,8 +158,7 @@ public final class MapComplete {
                 Math.min(
                         client.options.getEffectiveRenderDistance() + CLIENT_CHUNK_MARGIN,
                         MAX_SCAN_RADIUS_CHUNKS);
-        final int limitTicks =
-                config.values().neverArrivedSeconds * SharedConstants.TICKS_PER_SECOND;
+        final int limitTicks = neverArrivedSeconds * SharedConstants.TICKS_PER_SECOND;
         for (int x = center.x() - radius; x <= center.x() + radius; x++) {
             for (int z = center.z() - radius; z <= center.z() + radius; z++) {
                 final LevelChunk chunk = chunks.getChunk(x, z, ChunkStatus.FULL, false);
@@ -495,7 +495,7 @@ public final class MapComplete {
                         new ConfigCommand(
                                         config,
                                         text -> feedback(Minecraft.getInstance(), text),
-                                        MapComplete::applyGap)
+                                        MapComplete::applySettings)
                                 .build());
     }
 
@@ -529,10 +529,15 @@ public final class MapComplete {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static void applyGap() {
-        final int gap = config.values().gap;
-        if (gap != TRACKER.gap()) {
-            TRACKER.setGap(gap);
+    private static void applySettings() {
+        final MapCompleteConfig.Values values = config.values();
+        if (values.neverArrivedSeconds != neverArrivedSeconds) {
+            neverArrivedSeconds = values.neverArrivedSeconds;
+            TRACKER.forgetNeverArrived();
+            scan = TRACKER.scan();
+        }
+        if (values.gap != TRACKER.gap()) {
+            TRACKER.setGap(values.gap);
             COMPLETION.reset();
             scan = TRACKER.scan();
         }
