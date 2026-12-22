@@ -29,16 +29,16 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 - `/mapcomplete start` - starts the map at your chunk and keeps received chunks
 - `/mapcomplete start look` - does the same as the start key
 - `/mapcomplete start <chunkX> <chunkZ>` - starts the map at that chunk
-- `/mapcomplete gap <0-16>` - sets the gap and saves it
-- `/mapcomplete hud` - toggles the panel
+- `/mapcomplete config [status]` - shows every setting, and each setting below also takes `status`
+- `/mapcomplete config gap <0-16>` - the empty chunks allowed between parts of one map (default: 3)
+- `/mapcomplete config hud enable | disable | toggle` - shows or hides the panel (default: enabled)
+- `/mapcomplete config sounds enable | disable | toggle` - plays a sound for each milestone (default: enabled)
+- `/mapcomplete config never_arrived_seconds <0-600>` - the seconds next to a missing chunk before it is listed as never arrived, and 0 turns the hint off (default: 8)
+- `/mapcomplete config reload` - reads the config file again
 
 ## Config
 
-- Settings are stored in `config/mapcomplete.properties`, created on first start
-- `gap` - empty chunks allowed between parts of one map from 0 to 16, 3 by default
-- `hud` - shows the panel, on by default
-- `sounds` - plays a sound for each milestone, on by default
-- `neverArrivedSeconds` - seconds next to a missing chunk before it is listed as never arrived, 8 by default and 0 turns the hint off
+Settings are stored in `config/mapcomplete.json`, which is created on first start. Each key is the name in its command, such as `gap`. A file that cannot be read or has an unknown key stays untouched, and the current settings stay, or the defaults at startup.
 
 ## Compatibility
 

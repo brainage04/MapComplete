@@ -7,6 +7,7 @@ import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.MapScan;
 import io.github.brainage04.mapcomplete.mixin.IWdlAccessor;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
@@ -206,9 +207,9 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 hud.contains("WDL: not installed, capture cannot be confirmed"),
                 "HUD WDL line: " + hud);
         context.takeScreenshot("mapcomplete-explored");
-        typeCommand(context, "mapcomplete hud");
+        typeCommand(context, "mapcomplete config hud disable");
         check(hudText(context).isEmpty(), "the hud command hides the panel");
-        typeCommand(context, "mapcomplete hud");
+        typeCommand(context, "mapcomplete config hud toggle");
         check(hudText(context).equals(hud), "the hud command shows the panel again");
 
         flyTo(context, server, new ChunkPos(SEPARATE_ISLAND[0] - 2, SEPARATE_ISLAND[1]));
@@ -231,17 +232,18 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 MapComplete.scan().mapChunks().equals(mapChunks()),
                 "separate island stays out " + describe(context));
 
-        typeCommand(context, "mapcomplete gap 1");
+        typeCommand(context, "mapcomplete config gap 1");
         waitUntil(context, client -> MapComplete.gap() == 1, 100, () -> "gap 1 not set");
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
         check(
                 MapComplete.scan().mapChunks().equals(chunks(0, 0)),
                 "gap 1 map " + describe(context));
         check(MapComplete.phase() == Completion.EnumPhase.EXPLORED, "gap 1 map is explored");
-        typeCommand(context, "mapcomplete gap 3");
+        typeCommand(context, "mapcomplete config gap 3");
         waitUntil(context, client -> MapComplete.gap() == 3, 100, () -> "gap 3 not set");
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
         check(MapComplete.scan().mapChunks().equals(mapChunks()), "gap 3 map " + describe(context));
+        checkConfigFile(context);
 
         flyTo(context, server, new ChunkPos(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1]));
         context.getInput().pressKey(InputConstants.KEY_RBRACKET);
@@ -483,6 +485,47 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
 
     private static ServerPlayer player(final MinecraftServer minecraftServer) {
         return minecraftServer.getPlayerList().getPlayers().getFirst();
+    }
+
+    private static void checkConfigFile(final ClientGameTestContext context) {
+        final Path file =
+                FabricLoader.getInstance().getConfigDir().resolve(MapComplete.MOD_ID + ".json");
+        try {
+            typeCommand(context, "mapcomplete config never_arrived_seconds 5");
+            final String saved = Files.readString(file);
+            check(saved.contains("\"never_arrived_seconds\": 5"), "saved settings: " + saved);
+
+            for (final String broken :
+                    List.of(
+                            "",
+                            "{",
+                            "{\"gap\": 17}",
+                            "{\"gap\": \"wide\"}",
+                            "{\"gap\": 1, \"gab\": 2}")) {
+                Files.writeString(file, broken);
+                typeCommand(context, "mapcomplete config reload");
+                ClientGameTestCommands.awaitChat(context, "could not be read, so nothing changed");
+                ClientGameTestCommands.clearChat(context);
+                check(MapComplete.gap() == 3, "a broken file changed the gap: " + broken);
+                typeCommand(context, "mapcomplete config sounds disable");
+                ClientGameTestCommands.awaitChat(context, "This lasts until you close the game");
+                ClientGameTestCommands.clearChat(context);
+                check(Files.readString(file).equals(broken), "a broken file was overwritten");
+            }
+
+            Files.writeString(file, "{\"gap\": 4}");
+            typeCommand(context, "mapcomplete config reload");
+            ClientGameTestCommands.awaitChat(context, "never_arrived_seconds: 8");
+            check(MapComplete.gap() == 4, "reload reads the gap");
+
+            Files.delete(file);
+            typeCommand(context, "mapcomplete config reload");
+            ClientGameTestCommands.awaitChat(context, "gap: 3");
+            check(Files.exists(file), "reload writes a missing file");
+        } catch (IOException exception) {
+            throw new AssertionError(exception);
+        }
+        context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
     }
 
     private static void typeCommand(final ClientGameTestContext context, final String command) {

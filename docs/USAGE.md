@@ -29,7 +29,7 @@ Both play a low bass note instead of the challenge sound. Without WDL's records,
 
 ### Chunks that never arrive
 
-Some servers may never send a chunk at all. If the server has not sent a frontier chunk although you stood right next to it (within 2 chunks) for `neverArrivedSeconds` (default 8), the panel lists it as **never arrived**. That is only a hint, because a chunk the server is slow to send looks the same. A never-arrived chunk is still unknown, so the map is **not** explored while any are left, and the message is
+Some servers may never send a chunk at all. If the server has not sent a frontier chunk although you stood right next to it (within 2 chunks) for `never_arrived_seconds` (default 8), the panel lists it as **never arrived**. That is only a hint, because a chunk the server is slow to send looks the same. A never-arrived chunk is still unknown, so the map is **not** explored while any are left, and the message is
 
 > Map explored except N edge chunks that never arrived: walk toward them. Not complete yet.
 
@@ -82,5 +82,9 @@ Keys are rebindable under Options › Controls › Key Binds › MapComplete.
 | `/mapcomplete start` | Start the map at your chunk, keeping received chunks |
 | `/mapcomplete start look` | Same as the start key |
 | `/mapcomplete start <chunkX> <chunkZ>` | Start the map at that chunk |
-| `/mapcomplete gap <0-16>` | Set the gap (saved) |
-| `/mapcomplete hud` | Toggle the panel |
+| `/mapcomplete config` | Show every setting |
+| `/mapcomplete config gap <0-16>` | Set the gap |
+| `/mapcomplete config hud toggle` | Show or hide the panel |
+| `/mapcomplete config sounds toggle` | Turn the milestone sounds on or off |
+| `/mapcomplete config never_arrived_seconds <0-600>` | Set when a missing chunk counts as never arrived |
+| `/mapcomplete config reload` | Read `config/mapcomplete.json` again |
