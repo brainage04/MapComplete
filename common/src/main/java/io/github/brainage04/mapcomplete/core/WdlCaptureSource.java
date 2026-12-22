@@ -25,7 +25,6 @@ public final class WdlCaptureSource implements ICaptureSource {
         this.savedChunks = savedChunks;
     }
 
-    /** Reads the installed downloader. */
     public static ICaptureSource installed() {
         try {
             return new WdlCaptureSource(

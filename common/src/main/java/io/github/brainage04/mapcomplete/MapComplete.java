@@ -116,7 +116,7 @@ public final class MapComplete {
             toggleHud(client);
         }
         track(client);
-        hud = config.hud() ? hudLines(client) : List.of();
+        hud = config.hud() && !client.gui.hud.isHidden() ? panel(client) : List.of();
     }
 
     private static void track(final Minecraft client) {
@@ -295,7 +295,12 @@ public final class MapComplete {
         return lastAnnouncement;
     }
 
-    public static List<Component> hudLines(final Minecraft client) {
+    /** The lines on screen, renewed every tick. Empty while the panel is hidden. */
+    public static List<Component> hud() {
+        return hud;
+    }
+
+    private static List<Component> panel(final Minecraft client) {
         final List<Component> lines = new ArrayList<>();
         final LocalPlayer player = client.player;
         if (player == null || trackedLevel == null) {
@@ -440,7 +445,7 @@ public final class MapComplete {
             final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
         final Minecraft client = Minecraft.getInstance();
         final List<Component> lines = hud;
-        if (lines.isEmpty() || client.gui.hud.isHidden()) {
+        if (lines.isEmpty()) {
             return;
         }
         final Font font = client.font;
@@ -539,7 +544,7 @@ public final class MapComplete {
     }
 
     private static void status(final Minecraft client) {
-        final List<Component> lines = hudLines(client);
+        final List<Component> lines = panel(client);
         if (lines.isEmpty()) {
             feedback(client, "Not in a world.");
             return;

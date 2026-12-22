@@ -10,6 +10,7 @@ displayName="MapComplete"
 authors="brainage04"
 description='''Tells you when you have received every chunk of a map and when World Downloader has captured them'''
 iconFile="assets/mapcomplete/icon.png"
+logoFile="assets/mapcomplete/icon.png"
 displayURL="https://github.com/brainage04/MapComplete"
 
 [[mixins]]

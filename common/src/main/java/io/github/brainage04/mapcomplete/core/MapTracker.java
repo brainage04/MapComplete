@@ -24,7 +24,7 @@ public final class MapTracker {
     private long start;
 
     public MapTracker(final int gap) {
-        this.gap = gap;
+        this.setGap(gap);
     }
 
     public int gap() {
@@ -32,6 +32,9 @@ public final class MapTracker {
     }
 
     public void setGap(final int gap) {
+        if (gap < 0) {
+            throw new IllegalArgumentException("gap must not be negative: " + gap);
+        }
         this.gap = gap;
     }
 

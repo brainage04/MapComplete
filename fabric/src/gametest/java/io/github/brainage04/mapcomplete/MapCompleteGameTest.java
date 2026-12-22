@@ -201,6 +201,10 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 hud.contains("WDL: not installed, capture cannot be confirmed"),
                 "HUD WDL line: " + hud);
         context.takeScreenshot("mapcomplete-explored");
+        typeCommand(context, "mapcomplete hud");
+        check(hudText(context).isEmpty(), "the hud command hides the panel");
+        typeCommand(context, "mapcomplete hud");
+        check(hudText(context).equals(hud), "the hud command shows the panel again");
 
         flyTo(context, server, new ChunkPos(SEPARATE_ISLAND[0] - 2, SEPARATE_ISLAND[1]));
         waitUntil(
@@ -484,9 +488,10 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
     }
 
     private static List<String> hudText(final ClientGameTestContext context) {
+        context.waitTick(); // the panel is renewed once per tick
         return context.computeOnClient(
                 (Minecraft client) ->
-                        MapComplete.hudLines(client).stream()
+                        MapComplete.hud().stream()
                                 .map(Component::getString)
                                 .collect(Collectors.toList()));
     }
@@ -535,7 +540,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                             .append(MapComplete.uncaptured().size())
                             .append(", HUD ")
                             .append(
-                                    MapComplete.hudLines(client).stream()
+                                    MapComplete.hud().stream()
                                             .map(Component::getString)
                                             .collect(Collectors.toList()));
                     return text.toString();
