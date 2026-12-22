@@ -12,10 +12,10 @@ import io.github.brainage04.mapcomplete.core.WdlCaptureSource;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.List;
+import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.Test;
 import world.thearchive.wdl.core.CaptureState;
 import world.thearchive.wdl.core.SavedChunkIndex;
-import net.minecraft.world.level.ChunkPos;
 
 class WdlCaptureSourceTest {
     private static final String OVERWORLD = "minecraft:overworld";

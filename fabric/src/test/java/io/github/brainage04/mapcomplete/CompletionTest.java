@@ -13,8 +13,8 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.Optional;
-import org.junit.jupiter.api.Test;
 import net.minecraft.world.level.ChunkPos;
+import org.junit.jupiter.api.Test;
 
 class CompletionTest {
     private static final long A = ChunkPos.pack(0, 0);
@@ -97,8 +97,7 @@ class CompletionTest {
     @Test
     void idleDownloaderCountsNothingAsCapturedAndSaysNotConfirmed() {
         final Completion completion = new Completion();
-        final CaptureSnapshot idle =
-                new CaptureSnapshot(CaptureSnapshot.EnumKind.IDLE, set(A, B));
+        final CaptureSnapshot idle = new CaptureSnapshot(CaptureSnapshot.EnumKind.IDLE, set(A, B));
         final Optional<EnumAnnouncement> announcement = completion.update(explored(), idle);
         assertEquals(Optional.of(EnumAnnouncement.EXPLORED_NOT_DOWNLOADING), announcement);
         assertTrue(
