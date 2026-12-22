@@ -1,113 +1,106 @@
 package io.github.brainage04.mapcomplete;
 
+import com.google.gson.FieldNamingPolicy;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Properties;
+import java.util.HashSet;
+import java.util.Set;
 
+/** The settings in {@code config/mapcomplete.json}. A file that cannot be read stays untouched. */
 public final class MapCompleteConfig {
     public static final int DEFAULT_GAP = 3;
     public static final int MAX_GAP = 16;
+    public static final int MAX_NEVER_ARRIVED_SECONDS = 600;
     private static final int DEFAULT_NEVER_ARRIVED_SECONDS = 8;
-    private static final int MAX_NEVER_ARRIVED_SECONDS = 600;
+    private static final Gson GSON =
+            new GsonBuilder()
+                    .setPrettyPrinting()
+                    .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
+                    .create();
+    private static final Set<String> KEYS =
+            GSON.toJsonTree(new Values()).getAsJsonObject().keySet();
 
     private final Path file;
-    private int gap = DEFAULT_GAP;
-    private boolean hud = true;
-    private boolean sounds = true;
-    private int neverArrivedSeconds = DEFAULT_NEVER_ARRIVED_SECONDS;
+    private Values values = new Values();
+    private boolean readable;
 
-    private MapCompleteConfig(final Path file) {
+    public MapCompleteConfig(final Path file) {
         this.file = file;
+        this.reload();
     }
 
-    public static MapCompleteConfig load(final Path file) {
-        final MapCompleteConfig config = new MapCompleteConfig(file);
-        if (Files.isRegularFile(file)) {
-            final Properties properties = new Properties();
-            try (Reader reader = Files.newBufferedReader(file)) {
-                properties.load(reader);
-            } catch (IOException e) {
-                MapComplete.LOGGER.warn("Could not read {}, using defaults", file, e);
-            }
-            config.gap = intValue(properties, "gap", DEFAULT_GAP, 0, MAX_GAP);
-            config.hud = Boolean.parseBoolean(properties.getProperty("hud", "true"));
-            config.sounds = Boolean.parseBoolean(properties.getProperty("sounds", "true"));
-            config.neverArrivedSeconds =
-                    intValue(
-                            properties,
-                            "neverArrivedSeconds",
-                            DEFAULT_NEVER_ARRIVED_SECONDS,
-                            0,
-                            MAX_NEVER_ARRIVED_SECONDS);
-        }
-        config.save();
-        return config;
-    }
-
-    private static int intValue(
-            final Properties properties,
-            final String key,
-            final int fallback,
-            final int min,
-            final int max) {
+    /** Keeps the current settings and returns false when the file cannot be read. */
+    public boolean reload() {
         try {
-            final int value = Integer.parseInt(properties.getProperty(key, "").trim());
-            return value < min || value > max ? fallback : value;
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
-    }
-
-    public void save() {
-        final Properties properties = new Properties();
-        properties.setProperty("gap", Integer.toString(this.gap));
-        properties.setProperty("hud", Boolean.toString(this.hud));
-        properties.setProperty("sounds", Boolean.toString(this.sounds));
-        properties.setProperty("neverArrivedSeconds", Integer.toString(this.neverArrivedSeconds));
-        try {
-            Files.createDirectories(this.file.getParent());
-            try (Writer writer = Files.newBufferedWriter(this.file)) {
-                properties.store(
-                        writer,
-                        " MapComplete settings.\n"
-                                + " gap: empty chunks allowed between parts of one map (0-16).\n"
-                                + " hud: show the status panel.\n"
-                                + " sounds: play a sound when the map is explored or captured.\n"
-                                + " neverArrivedSeconds: list a chunk the server has not sent while"
-                                + " you stand next to it as never arrived after this many seconds"
-                                + " (0 = never). It still keeps the map from being explored.");
+            if (Files.exists(this.file)) {
+                this.values = parse(Files.readString(this.file));
+            } else {
+                this.values = new Values();
+                this.write();
             }
-        } catch (IOException e) {
-            MapComplete.LOGGER.warn("Could not write {}", this.file, e);
+            this.readable = true;
+        } catch (IOException | JsonParseException failure) {
+            MapComplete.LOGGER.warn("Could not read {}: {}", this.file, failure.toString());
+            this.readable = false;
+        }
+        return this.readable;
+    }
+
+    /** Returns false when the settings only last until the game closes. */
+    public boolean save() {
+        if (!this.readable) {
+            return false;
+        }
+        try {
+            this.write();
+            return true;
+        } catch (IOException failure) {
+            MapComplete.LOGGER.warn("Could not save {}: {}", this.file, failure.toString());
+            return false;
         }
     }
 
-    public int gap() {
-        return this.gap;
+    public Values values() {
+        return this.values;
     }
 
-    public void setGap(final int gap) {
-        this.gap = gap;
-        this.save();
+    private void write() throws IOException {
+        Files.createDirectories(this.file.getParent());
+        Files.writeString(this.file, GSON.toJson(this.values) + "\n");
     }
 
-    public boolean hud() {
-        return this.hud;
+    private static Values parse(final String json) {
+        final JsonObject object = GSON.fromJson(json, JsonObject.class);
+        if (object == null) {
+            throw new JsonParseException("the file is empty");
+        }
+        final Set<String> unknown = new HashSet<>(object.keySet());
+        unknown.removeAll(KEYS);
+        if (!unknown.isEmpty()) {
+            throw new JsonParseException("unknown settings " + unknown);
+        }
+        final Values values = GSON.fromJson(object, Values.class);
+        requireRange("gap", values.gap, MAX_GAP);
+        requireRange(
+                "never_arrived_seconds", values.neverArrivedSeconds, MAX_NEVER_ARRIVED_SECONDS);
+        return values;
     }
 
-    public void setHud(final boolean hud) {
-        this.hud = hud;
-        this.save();
+    private static void requireRange(final String key, final int value, final int max) {
+        if (value < 0 || value > max) {
+            throw new JsonParseException(key + " must be from 0 to " + max);
+        }
     }
 
-    public boolean sounds() {
-        return this.sounds;
-    }
-
-    public int neverArrivedSeconds() {
-        return this.neverArrivedSeconds;
+    public static final class Values {
+        int gap = DEFAULT_GAP;
+        boolean hud = true;
+        boolean sounds = true;
+        int neverArrivedSeconds = DEFAULT_NEVER_ARRIVED_SECONDS;
     }
 }

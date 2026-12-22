@@ -98,8 +98,8 @@ public final class MapComplete {
     }
 
     public static void initialize(final Path configDirectory, final boolean downloaderInstalled) {
-        config = MapCompleteConfig.load(configDirectory.resolve(MOD_ID + ".properties"));
-        TRACKER.setGap(config.gap());
+        config = new MapCompleteConfig(configDirectory.resolve(MOD_ID + ".json"));
+        TRACKER.setGap(config.values().gap);
         if (downloaderInstalled) {
             capture = WdlCaptureSource.installed();
         }
@@ -116,7 +116,7 @@ public final class MapComplete {
             toggleHud(client);
         }
         track(client);
-        hud = config.hud() && !client.gui.hud.isHidden() ? panel(client) : List.of();
+        hud = config.values().hud && !client.gui.hud.isHidden() ? panel(client) : List.of();
     }
 
     private static void track(final Minecraft client) {
@@ -157,7 +157,8 @@ public final class MapComplete {
                 Math.min(
                         client.options.getEffectiveRenderDistance() + CLIENT_CHUNK_MARGIN,
                         MAX_SCAN_RADIUS_CHUNKS);
-        final int limitTicks = config.neverArrivedSeconds() * SharedConstants.TICKS_PER_SECOND;
+        final int limitTicks =
+                config.values().neverArrivedSeconds * SharedConstants.TICKS_PER_SECOND;
         for (int x = center.x() - radius; x <= center.x() + radius; x++) {
             for (int z = center.z() - radius; z <= center.z() + radius; z++) {
                 final LevelChunk chunk = chunks.getChunk(x, z, ChunkStatus.FULL, false);
@@ -189,7 +190,7 @@ public final class MapComplete {
                     case NEVER_ARRIVED_LEFT -> ChatFormatting.YELLOW;
                 };
         chat(client, Component.literal(text).withStyle(colour));
-        if (!config.sounds()) {
+        if (!config.values().sounds) {
             return;
         }
         client.getSoundManager()
@@ -259,8 +260,10 @@ public final class MapComplete {
     }
 
     private static void toggleHud(final Minecraft client) {
-        config.setHud(!config.hud());
-        feedback(client, "HUD " + (config.hud() ? "shown" : "hidden") + ".");
+        final MapCompleteConfig.Values values = config.values();
+        values.hud = !values.hud;
+        config.save();
+        feedback(client, "HUD " + (values.hud ? "shown" : "hidden") + ".");
     }
 
     public static MapScan scan() {
@@ -489,17 +492,14 @@ public final class MapComplete {
                                                         MapComplete.<S>chunkArgument("chunkZ")
                                                                 .executes(MapComplete::startAt))))
                 .then(
-                        MapComplete.<S>action("gap", MapComplete::showGap)
-                                .then(
-                                        RequiredArgumentBuilder.<S, Integer>argument(
-                                                        "chunks",
-                                                        IntegerArgumentType.integer(
-                                                                0, MapCompleteConfig.MAX_GAP))
-                                                .executes(MapComplete::setGap)))
-                .then(action("hud", MapComplete::toggleHud));
+                        new ConfigCommand(
+                                        config,
+                                        text -> feedback(Minecraft.getInstance(), text),
+                                        MapComplete::applyGap)
+                                .build());
     }
 
-    private static <S> LiteralArgumentBuilder<S> action(
+    static <S> LiteralArgumentBuilder<S> action(
             final String name, final Consumer<Minecraft> action) {
         return LiteralArgumentBuilder.<S>literal(name)
                 .executes(
@@ -529,18 +529,13 @@ public final class MapComplete {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static void showGap(final Minecraft client) {
-        feedback(client, "Gap: " + TRACKER.gap() + " empty chunks.");
-    }
-
-    private static int setGap(final CommandContext<?> context) {
-        final int gap = IntegerArgumentType.getInteger(context, "chunks");
-        TRACKER.setGap(gap);
-        config.setGap(gap);
-        COMPLETION.reset();
-        scan = TRACKER.scan();
-        feedback(Minecraft.getInstance(), "Gap set to " + gap + " empty chunks.");
-        return Command.SINGLE_SUCCESS;
+    private static void applyGap() {
+        final int gap = config.values().gap;
+        if (gap != TRACKER.gap()) {
+            TRACKER.setGap(gap);
+            COMPLETION.reset();
+            scan = TRACKER.scan();
+        }
     }
 
     private static void status(final Minecraft client) {

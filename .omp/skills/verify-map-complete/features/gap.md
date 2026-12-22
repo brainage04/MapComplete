@@ -8,7 +8,7 @@ The gap controls which islands count toward the map.
 
 ## How to get to it (user POV)
 
-Enter `/mapcomplete gap 1`, then `/mapcomplete gap 3`.
+Enter `/mapcomplete config gap 1`, then `/mapcomplete config gap 3`.
 
 ## Driving it with Fabric client GameTest
 
