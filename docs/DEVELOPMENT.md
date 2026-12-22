@@ -12,4 +12,12 @@ Passing `-PwdlJar=/path/to/archive-wdl-fabric-1.3.0+26.3.jar` to `:fabric:runPro
 
 The client GameTest starts a local dedicated server with a void world and stone islands and explores it by flying toward the panel's arrow. Without WDL it checks that the map (three islands three chunks apart) reaches explored while a fourth island five chunks away stays out, that no capture is confirmed, and that the gap command and the reset key work. With `-PwdlJar`, that WDL jar is loaded too: the map is first explored with no download running (capture not confirmed), then a real download is started at the spawn, the panel points at the map chunks WDL has not captured, the map counts as captured only once WDL's own index holds every map chunk, and after `/wdl stop` the saved region files must contain every map chunk. It never connects to a public server.
 
-The NeoForge jar is built from the same code but has not been tested in game.
+There is no automated NeoForge test. By hand, the panel, the keys and the commands have been tested in a NeoForge world, and reading World Downloader's records only at the title screen.
+
+## Recordings
+
+A recorded client GameTest films `MapCompleteShowcase` (in `fabric/src/recording`) and skips the checks. A plain run does the opposite.
+
+- The film needs `-PwdlJar`, because it also shows MapComplete with World Downloader.
+- It uses GUI scale 2, one below the recording standard, so both mods' panels fit beside the caption.
+- MapComplete's panel starts below the film's stopwatch.

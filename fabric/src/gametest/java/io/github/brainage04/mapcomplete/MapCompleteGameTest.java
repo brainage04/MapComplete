@@ -9,6 +9,7 @@ import io.github.brainage04.mapcomplete.core.MapScan;
 import io.github.brainage04.mapcomplete.mixin.IWdlAccessor;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.io.IOException;
@@ -60,6 +61,10 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        if (GameTestRecorderEnvironment.isFilm()) {
+            MapCompleteShowcase.film(context);
+            return;
+        }
         final Properties properties = ClientGameTestServers.flatServerProperties();
         properties.setProperty("view-distance", "3");
         properties.setProperty("simulation-distance", "3");

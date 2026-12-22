@@ -1,0 +1,429 @@
+package io.github.brainage04.mapcomplete;
+
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.serialization.JsonOps;
+import io.github.brainage04.mapcomplete.core.Completion;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import io.github.brainage04.minecraftmodconventions.RecordingPerformance;
+import java.util.List;
+import java.util.Properties;
+import java.util.Set;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The film of MapComplete: a player flies over a map of islands to receive all of it, first without
+ * the panel and then with it, and then has World Downloader capture the same map.
+ *
+ * <p>The server sends chunks only a short way around the player, because arriving chunks are what
+ * the mod is about.
+ */
+@SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
+public final class MapCompleteShowcase {
+    private static final String VOID_WORLD =
+            "{\"layers\":[{\"block\":\"minecraft:air\",\"height\":1}],"
+                    + "\"biome\":\"minecraft:the_void\",\"features\":false,\"lakes\":false,"
+                    + "\"structure_overrides\":[]}";
+
+    private static final int GROUND = 64;
+    private static final double FLIGHT_Y = GROUND + 9.0D;
+
+    /** The islands' chunks, all in one row to the east, and one further from the others. */
+    private static final int FIRST_ISLAND = 0;
+
+    private static final int SECOND_ISLAND = 4;
+    private static final int THIRD_ISLAND = 8;
+    private static final int LAST_ISLAND = 12;
+    private static final int LONE_ISLAND = 17;
+
+    /** Far enough that chunks only arrive at the edge of the picture. */
+    private static final int VIEW_CHUNKS = 8;
+
+    private static final float EAST = -90.0F;
+    private static final float WEST = 90.0F;
+    private static final float DOWN = 18.0F;
+
+    private static final Identifier PANEL =
+            Identifier.fromNamespaceAndPath(MapComplete.MOD_ID, "status");
+
+    /** The film's stopwatch is drawn in the corner where the panel starts. */
+    private static final int STOPWATCH_HEIGHT = 32;
+
+    private static final int TIMEOUT_TICKS = 600;
+    private static final int TYPED_TICKS = 10;
+
+    private static final int GUI_SCALE = 2;
+    private static final int SETTLED_TICKS = 15;
+    private static final int LOAD_TIMEOUT_TICKS = 2400;
+
+    private final ClientGameTestContext context;
+    private final TestDedicatedServerContext server;
+
+    private MapCompleteShowcase(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        this.context = context;
+        this.server = server;
+    }
+
+    public static void film(final ClientGameTestContext context) {
+        final Properties properties = ClientGameTestServers.flatServerProperties();
+        properties.setProperty("view-distance", Integer.toString(VIEW_CHUNKS));
+        properties.setProperty("gamemode", "creative");
+        HudElementRegistry.replaceElement(
+                PANEL,
+                panel ->
+                        (graphics, deltaTracker) -> {
+                            graphics.pose().pushMatrix();
+                            graphics.pose().translate(0.0F, STOPWATCH_HEIGHT);
+                            panel.extractRenderState(graphics, deltaTracker);
+                            graphics.pose().popMatrix();
+                        });
+        ClientGameTestRecorder.startRecording(context);
+        try (TestDedicatedServerContext server =
+                context.worldBuilder()
+                        .adjustSettings(MapCompleteShowcase::voidWorld)
+                        .createServer(properties)) {
+            server.runOnServer(RecordingPerformance::trackServer);
+            server.runOnServer(MapCompleteShowcase::buildIslands);
+            try {
+                ClientGameTestServers.connectToDedicatedServer(
+                        context, server, "MapComplete showcase");
+                new MapCompleteShowcase(context, server).film();
+            } finally {
+                ClientGameTestServers.disconnectFromDedicatedServer(context);
+            }
+        } finally {
+            RecordingPerformance.untrackServer();
+            ClientGameTestRecorder.stopRecording(context);
+        }
+    }
+
+    private void film() {
+        // The server sends chunks only as far as the client last asked for.
+        ClientGameTestStages.allowSettingForTake(
+                this.context, "renderDistance", "Load the whole scene before the film starts");
+        ClientGameTestStages.allowSettingForTake(
+                this.context, "guiScale", "Fit both mods' panels beside the caption");
+        this.context.runOnClient(
+                client -> {
+                    client.options.guiScale().set(GUI_SCALE);
+                    client.resizeGui();
+                    client.options.renderDistance().set(VIEW_CHUNKS);
+                    client.options.broadcastOptions();
+                });
+        this.server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    final Vec3 start = middleOf(FIRST_ISLAND);
+                    player.getAbilities().flying = true;
+                    player.onUpdateAbilities();
+                    player.teleportTo(
+                            player.level(), start.x, FLIGHT_Y, start.z, Set.of(), EAST, DOWN, true);
+                });
+        this.waitUntil(client -> client.player.getAbilities().flying, "the player flies");
+        ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
+
+        this.togglePanel();
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "map.vanilla",
+                "Fly over a map to receive all of it",
+                "Vanilla behavior (nothing shows which chunks are missing)",
+                () -> {
+                    this.rest(8);
+                    this.flyTo(SECOND_ISLAND);
+                });
+
+        this.travelTo(FIRST_ISLAND, EAST);
+        this.press(InputConstants.KEY_RBRACKET);
+        this.settle();
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "map.panel",
+                "The panel shows what is missing",
+                "Chunks received, chunks still unknown, and an arrow to the nearest one",
+                () -> {
+                    this.rest(6);
+                    this.togglePanel();
+                    this.expect("MapComplete: exploring");
+                    this.rest(30);
+                    this.flyTo(SECOND_ISLAND);
+                });
+        this.stage(
+                "map.explored",
+                "Every chunk received",
+                "A message and a sound tell you when nothing is missing",
+                () -> {
+                    this.flyUntil(Completion.EnumPhase.EXPLORED);
+                    this.rest(30);
+                });
+
+        this.travelTo(LAST_ISLAND, WEST);
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "wdl.start",
+                "With World Downloader",
+                "The panel counts the map chunks a running download has captured",
+                () -> {
+                    this.type("wdl start islands");
+                    this.expect("MapComplete: explored, waiting for WDL");
+                    this.expect("Nearest uncaptured: ");
+                    this.rest(30);
+                });
+        this.stage(
+                "wdl.captured",
+                "Captured: safe to save",
+                "Fly to what is left. A message and a sound tell you when it is done",
+                () -> {
+                    this.flyUntil(Completion.EnumPhase.CAPTURED);
+                    this.rest(40);
+                });
+        ClientGameTestCommands.runCommand(this.context, "wdl stop");
+        this.expect("WDL: not downloading");
+
+        this.travelTo(LAST_ISLAND, EAST);
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "gap",
+                "Which islands belong to the map",
+                "Up to 3 empty chunks apart. /mapcomplete gap changes that",
+                () -> {
+                    this.expect("Map chunks: 4 ");
+                    this.rest(16);
+                    this.type("mapcomplete gap 4");
+                    this.expect("Map chunks: 5 ");
+                    this.rest(24);
+                });
+        ClientGameTestCommands.runCommand(this.context, "mapcomplete gap 3");
+
+        this.travelTo(LONE_ISLAND, WEST);
+        ClientGameTestCommands.runCommand(this.context, "mapcomplete start");
+        ClientGameTestPlayerActions.lookAt(this.context, middleOf(LAST_ISLAND));
+        this.settle();
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "start.look",
+                "You start in a lobby away from the map",
+                "[ starts the map at the block you look at",
+                () -> {
+                    this.expect("Map chunks: 1 ");
+                    this.rest(16);
+                    this.press(InputConstants.KEY_LBRACKET);
+                    this.expect("Map chunks: 4 ");
+                    this.rest(30);
+                });
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "start.reset",
+                "A new game on the same server",
+                "] forgets every chunk and starts a new map where you are",
+                () -> {
+                    this.rest(12);
+                    this.press(InputConstants.KEY_RBRACKET);
+                    this.expect("Map chunks: 1 ");
+                    this.rest(24);
+                });
+    }
+
+    private void stage(
+            final String id, final String title, final String subtitle, final Runnable action) {
+        ClientGameTestStages.markStage(id);
+        ClientGameTestRecorder.showStep(this.context, id, title, subtitle);
+        action.run();
+        ClientGameTestStages.endStage(this.context, id);
+    }
+
+    /** The picture may stand still while the viewer reads it. */
+    private void rest(final int ticks) {
+        ClientGameTestStages.hold(this.context, ticks);
+    }
+
+    private void press(final int key) {
+        this.context.getInput().holdKeyFor(key, ClientGameTestPlayerActions.VISIBLE_PRESS_TICKS);
+        this.context.waitTicks(ClientGameTestPlayerActions.RELEASED_GAP_TICKS);
+    }
+
+    private void togglePanel() {
+        this.press(InputConstants.KEY_BACKSLASH);
+    }
+
+    private void type(final String command) {
+        ClientGameTestStages.hold(
+                () -> ClientGameTestCommands.typeCommand(this.context, command, TYPED_TICKS));
+        this.context.waitTicks(2);
+    }
+
+    /** Two scans of the mod, so the panel shows the scene as it is. */
+    private void settle() {
+        this.context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
+    }
+
+    private void expect(final String text) {
+        this.waitUntil(
+                client ->
+                        MapComplete.hud().stream()
+                                .map(Component::getString)
+                                .anyMatch(line -> line.contains(text)),
+                "the panel shows " + text);
+    }
+
+    private void reach(final Completion.EnumPhase phase) {
+        this.waitUntil(client -> MapComplete.phase() == phase, "the map is " + phase);
+    }
+
+    private void waitUntil(final Predicate<Minecraft> condition, final String expected) {
+        for (int tick = 0; tick < TIMEOUT_TICKS; tick++) {
+            if (this.context.computeOnClient(condition::test)) {
+                return;
+            }
+            this.context.waitTick();
+        }
+        throw new AssertionError(
+                "Expected that "
+                        + expected
+                        + ", but the panel reads "
+                        + this.context.computeOnClient(
+                                client ->
+                                        MapComplete.hud().stream()
+                                                .map(Component::getString)
+                                                .toList()));
+    }
+
+    /** Sprints through the air until the player is over an island in the row it looks along. */
+    private void flyTo(final int island) {
+        final double x = middleOf(island).x;
+        final boolean eastward = this.context.computeOnClient(client -> client.player.getX() < x);
+        this.fly(
+                client -> eastward ? client.player.getX() >= x : client.player.getX() <= x,
+                "the player reaches the island in chunk " + island);
+    }
+
+    private void flyUntil(final Completion.EnumPhase phase) {
+        this.fly(client -> MapComplete.phase() == phase, "the map is " + phase);
+    }
+
+    private void fly(final Predicate<Minecraft> arrived, final String expected) {
+        this.context.getInput().holdKey(options -> options.keyUp);
+        this.context.getInput().holdKey(options -> options.keySprint);
+        try {
+            this.waitUntil(arrived, expected);
+        } finally {
+            this.context.getInput().releaseKey(options -> options.keySprint);
+            this.context.getInput().releaseKey(options -> options.keyUp);
+        }
+    }
+
+    /**
+     * Flies to an island between two scenes. A teleport would have the client load the chunks
+     * around the player again.
+     */
+    private void travelTo(final int island, final float yaw) {
+        ClientGameTestPlayerActions.lookLevel(this.context, middleOf(island));
+        this.flyTo(island);
+        this.context.runOnClient(
+                client -> {
+                    client.player.setYRot(yaw);
+                    client.player.setXRot(DOWN);
+                });
+        this.context.waitTicks(SETTLED_TICKS);
+        ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
+        this.settle();
+    }
+
+    private static Vec3 middleOf(final int island) {
+        return new Vec3(island * 16 + 8.5D, GROUND + 1.0D, 8.5D);
+    }
+
+    private static ServerPlayer player(final MinecraftServer server) {
+        return server.getPlayerList().getPlayers().getFirst();
+    }
+
+    private static void voidWorld(final WorldCreationUiState creator) {
+        creator.updateDimensions(
+                (registries, dimensions) ->
+                        dimensions.replaceOverworldGenerator(
+                                registries,
+                                new FlatLevelSource(
+                                        FlatLevelGeneratorSettings.CODEC
+                                                .parse(
+                                                        registries.createSerializationContext(
+                                                                JsonOps.INSTANCE),
+                                                        JsonParser.parseString(VOID_WORLD))
+                                                .getOrThrow())));
+    }
+
+    private static void buildIslands(final MinecraftServer server) {
+        server.setDefaultGameType(GameType.CREATIVE);
+        server.setRespawnData(
+                LevelData.RespawnData.of(
+                        Level.OVERWORLD, BlockPos.containing(middleOf(FIRST_ISLAND)), EAST, 0.0F));
+        for (final String command :
+                List.of(
+                        "gamerule respawn_radius 0",
+                        // film-setting: the light stays the same through the film
+                        "gamerule advance_time false",
+                        // film-setting: no rain over the captions
+                        "gamerule advance_weather false",
+                        "gamerule spawn_mobs false",
+                        // film-setting: set once, before the player joins
+                        "time set noon")) {
+            run(server, command);
+        }
+        island(server, FIRST_ISLAND, "red");
+        island(server, SECOND_ISLAND, "yellow");
+        island(server, THIRD_ISLAND, "blue");
+        island(server, LAST_ISLAND, "lime");
+        island(server, LONE_ISLAND, "white");
+    }
+
+    /** A grass island with an oak and a banner tower in its own colour. */
+    private static void island(final MinecraftServer server, final int chunk, final String colour) {
+        final int west = chunk * 16;
+        run(server, "forceload add %d 0".formatted(west));
+        for (final String command :
+                List.of(
+                        "fill %d 61 4 %d 61 11 minecraft:stone".formatted(west + 4, west + 11),
+                        "fill %d 62 3 %d 63 12 minecraft:dirt".formatted(west + 3, west + 12),
+                        "fill %d 64 2 %d 64 13 minecraft:grass_block"
+                                .formatted(west + 2, west + 13),
+                        "place feature minecraft:oak %d 65 4".formatted(west + 5),
+                        "fill %d 65 10 %d 68 11 minecraft:stone_bricks"
+                                .formatted(west + 10, west + 11),
+                        "fill %d 69 10 %d 69 11 minecraft:%s_wool"
+                                .formatted(west + 10, west + 11, colour))) {
+            run(server, command);
+        }
+        run(server, "forceload remove %d 0".formatted(west));
+    }
+
+    private static void run(final MinecraftServer server, final String command) {
+        server.getCommands()
+                .performPrefixedCommand(
+                        server.createCommandSourceStack()
+                                .withPermission(PermissionSet.ALL_PERMISSIONS)
+                                .withSuppressedOutput(),
+                        command);
+    }
+}

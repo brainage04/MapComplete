@@ -14,5 +14,6 @@ def wdlJar = providers.gradleProperty("wdlJar").orNull
 if (wdlJar != null) {
     dependencies {
         productionRuntimeMods files(wdlJar)
+        gametestRuntimeOnly files(wdlJar)
     }
 }
