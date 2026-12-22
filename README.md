@@ -1,6 +1,6 @@
 # MapComplete
 
-MapComplete is a client-only Fabric mod for Minecraft 26.3 that tells you when you have received every chunk of the map you are standing on, and when [Archive World Downloader](https://github.com/thearchive-world/archive-world-downloader) (WDL) has captured all of them. It works on any server, needs nothing installed there and never sends anything to the server.
+MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tells you when you have received every chunk of the map you are standing on, and when [Archive World Downloader](https://github.com/thearchive-world/archive-world-downloader) (WDL) has captured all of them. It works on any server, needs nothing installed there and never sends anything to the server.
 
 ## Features
 
@@ -17,7 +17,7 @@ MapComplete is a client-only Fabric mod for Minecraft 26.3 that tells you when y
 
 - Minecraft 26.3
 - Java 25+
-- [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions))
+- [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
 
 ## Commands/Keybinds
 

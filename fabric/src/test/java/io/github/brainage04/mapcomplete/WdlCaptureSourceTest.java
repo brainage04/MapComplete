@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
-import io.github.brainage04.mapcomplete.core.ChunkKeys;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.ICaptureSource;
 import io.github.brainage04.mapcomplete.core.MapScan;
@@ -16,11 +15,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import world.thearchive.wdl.core.CaptureState;
 import world.thearchive.wdl.core.SavedChunkIndex;
+import net.minecraft.world.level.ChunkPos;
 
 class WdlCaptureSourceTest {
     private static final String OVERWORLD = "minecraft:overworld";
-    private static final long A = ChunkKeys.pack(0, 0);
-    private static final long B = ChunkKeys.pack(1, 0);
+    private static final long A = ChunkPos.pack(0, 0);
+    private static final long B = ChunkPos.pack(1, 0);
 
     private final SavedChunkIndex savedChunks = new SavedChunkIndex();
     private CaptureState state = CaptureState.IDLE;
@@ -29,7 +29,7 @@ class WdlCaptureSourceTest {
 
     private static MapScan exploredAb() {
         return new MapScan(
-                new LongOpenHashSet(new long[] {A, B}), LongSets.EMPTY_SET, LongSets.EMPTY_SET, 3);
+                new LongOpenHashSet(new long[] {A, B}), LongSets.EMPTY_SET, LongSets.EMPTY_SET);
     }
 
     @Test

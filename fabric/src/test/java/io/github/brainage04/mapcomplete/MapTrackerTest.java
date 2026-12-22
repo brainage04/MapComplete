@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.brainage04.mapcomplete.core.ChunkKeys;
 import io.github.brainage04.mapcomplete.core.MapScan;
 import io.github.brainage04.mapcomplete.core.MapTracker;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -29,19 +28,9 @@ class MapTrackerTest {
     private static LongSet chunks(final int... coordinates) {
         final LongOpenHashSet set = new LongOpenHashSet();
         for (int i = 0; i < coordinates.length; i += 2) {
-            set.add(ChunkKeys.pack(coordinates[i], coordinates[i + 1]));
+            set.add(ChunkPos.pack(coordinates[i], coordinates[i + 1]));
         }
         return set;
-    }
-
-    @Test
-    void chunkKeysMatchMinecraftChunkPositions() {
-        for (int[] position : new int[][] {{0, 0}, {5, -3}, {-1875000, 1875000}, {-1, -1}}) {
-            final long key = ChunkKeys.pack(position[0], position[1]);
-            assertEquals(ChunkPos.pack(position[0], position[1]), key);
-            assertEquals(position[0], ChunkKeys.x(key));
-            assertEquals(position[1], ChunkKeys.z(key));
-        }
     }
 
     @Test
@@ -90,7 +79,7 @@ class MapTrackerTest {
         assertEquals(18, scan.frontier().size());
         for (long chunk : scan.frontier()) {
             assertTrue(
-                    ChunkKeys.x(chunk) == 5 || ChunkKeys.x(chunk) == 6,
+                    ChunkPos.getX(chunk) == 5 || ChunkPos.getX(chunk) == 6,
                     "frontier on the east side");
         }
 
@@ -114,7 +103,7 @@ class MapTrackerTest {
         final MapScan grown = tracker.scan();
         assertEquals(chunks(0, 0, 4, 0, 5, 0), grown.mapChunks());
         assertFalse(grown.explored());
-        assertTrue(grown.frontier().contains(ChunkKeys.pack(9, 0)));
+        assertTrue(grown.frontier().contains(ChunkPos.pack(9, 0)));
     }
 
     @Test
@@ -171,7 +160,7 @@ class MapTrackerTest {
         tracker.noteMissing(2, 0, 100, 160);
         final MapScan waiting = tracker.scan();
         assertTrue(
-                waiting.frontier().contains(ChunkKeys.pack(2, 0)), "below the limit it is unknown");
+                waiting.frontier().contains(ChunkPos.pack(2, 0)), "below the limit it is unknown");
         assertFalse(waiting.explored());
 
         tracker.noteMissing(2, 0, 100, 160);
@@ -186,7 +175,7 @@ class MapTrackerTest {
         assertEquals(chunks(0, 0, 2, 0), grown.mapChunks());
         assertTrue(grown.neverArrived().isEmpty());
         assertFalse(grown.explored());
-        assertTrue(grown.frontier().contains(ChunkKeys.pack(4, 0)), "within 2 of (2, 0)");
+        assertTrue(grown.frontier().contains(ChunkPos.pack(4, 0)), "within 2 of (2, 0)");
 
         receiveEmpty(tracker, 3, 4, -10, 10);
         assertTrue(tracker.scan().explored());
@@ -197,8 +186,8 @@ class MapTrackerTest {
         final MapTracker tracker = new MapTracker(3);
         tracker.setStart(0, 0);
         tracker.noteMissing(0, 0, 10_000, 0);
-        assertFalse(tracker.isReceived(0, 0));
         assertTrue(tracker.scan().neverArrived().isEmpty());
+        assertTrue(tracker.scan().frontier().contains(ChunkPos.pack(0, 0)));
     }
 
     @Test
@@ -218,7 +207,7 @@ class MapTrackerTest {
     @Test
     void nearestPicksTheClosestChunk() {
         assertEquals(
-                ChunkKeys.pack(2, 1),
+                ChunkPos.pack(2, 1),
                 MapScan.nearest(chunks(10, 10, 2, 1, -5, 0), 0, 0).orElseThrow());
         assertTrue(MapScan.nearest(chunks(), 0, 0).isEmpty());
     }

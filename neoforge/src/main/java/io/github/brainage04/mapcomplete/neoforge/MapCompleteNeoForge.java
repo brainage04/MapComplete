@@ -27,9 +27,7 @@ public final class MapCompleteNeoForge {
     }
 
     private static void registerKeys(final RegisterKeyMappingsEvent event) {
-        event.register(MapComplete.RESET);
-        event.register(MapComplete.PICK_START);
-        event.register(MapComplete.TOGGLE_HUD);
+        MapComplete.KEYS.forEach(event::register);
     }
 
     private static void registerLayers(final RegisterGuiLayersEvent event) {

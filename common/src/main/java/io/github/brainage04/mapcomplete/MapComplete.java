@@ -1,11 +1,12 @@
 package io.github.brainage04.mapcomplete;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
-import io.github.brainage04.mapcomplete.core.ChunkKeys;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.ICaptureSource;
 import io.github.brainage04.mapcomplete.core.MapScan;
@@ -50,6 +51,7 @@ public final class MapComplete {
     public static final KeyMapping RESET = key("reset", InputConstants.KEY_RBRACKET);
     public static final KeyMapping PICK_START = key("pick_start", InputConstants.KEY_LBRACKET);
     public static final KeyMapping TOGGLE_HUD = key("toggle_hud", InputConstants.KEY_BACKSLASH);
+    public static final List<KeyMapping> KEYS = List.of(RESET, PICK_START, TOGGLE_HUD);
 
     public static final int SCAN_INTERVAL_TICKS = 10;
 
@@ -86,6 +88,7 @@ public final class MapComplete {
     private static MapScan scan = MapScan.NONE;
     private static CaptureSnapshot captureSnapshot = CaptureSnapshot.ABSENT;
     private static String lastAnnouncement = "";
+    private static List<Component> hud = List.of();
 
     private MapComplete() {}
 
@@ -112,6 +115,11 @@ public final class MapComplete {
         while (TOGGLE_HUD.consumeClick()) {
             toggleHud(client);
         }
+        track(client);
+        hud = config.hud() ? hudLines(client) : List.of();
+    }
+
+    private static void track(final Minecraft client) {
         final ClientLevel level = client.level;
         final LocalPlayer player = client.player;
         if (level == null || player == null) {
@@ -213,7 +221,7 @@ public final class MapComplete {
         lastAnnouncement = "";
     }
 
-    public static void reset(final Minecraft client) {
+    private static void reset(final Minecraft client) {
         startOver();
         if (client.player == null) {
             return;
@@ -226,7 +234,7 @@ public final class MapComplete {
                 "Tracking reset: the map now starts at chunk " + here.x() + ", " + here.z() + ".");
     }
 
-    public static void pickStart(final Minecraft client) {
+    private static void pickStart(final Minecraft client) {
         final LocalPlayer player = client.player;
         if (player == null) {
             return;
@@ -241,7 +249,7 @@ public final class MapComplete {
         }
     }
 
-    public static void setStart(
+    private static void setStart(
             final Minecraft client, final int chunkX, final int chunkZ, final String reason) {
         TRACKER.setStart(chunkX, chunkZ);
         startPending = false;
@@ -250,15 +258,7 @@ public final class MapComplete {
         feedback(client, "Map start set to chunk " + chunkX + ", " + chunkZ + " (" + reason + ").");
     }
 
-    public static void setGap(final Minecraft client, final int gap) {
-        TRACKER.setGap(gap);
-        config.setGap(gap);
-        COMPLETION.reset();
-        scan = TRACKER.scan();
-        feedback(client, "Gap set to " + gap + " empty chunks.");
-    }
-
-    public static void toggleHud(final Minecraft client) {
+    private static void toggleHud(final Minecraft client) {
         config.setHud(!config.hud());
         feedback(client, "HUD " + (config.hud() ? "shown" : "hidden") + ".");
     }
@@ -401,8 +401,8 @@ public final class MapComplete {
 
     private static Component direction(
             final String label, final LocalPlayer player, final long chunk) {
-        final int chunkX = ChunkKeys.x(chunk);
-        final int chunkZ = ChunkKeys.z(chunk);
+        final int chunkX = ChunkPos.getX(chunk);
+        final int chunkZ = ChunkPos.getZ(chunk);
         final double dx =
                 SectionPos.sectionToBlockCoord(chunkX, SectionPos.SECTION_HALF_SIZE)
                         - player.getX();
@@ -439,11 +439,8 @@ public final class MapComplete {
     public static void renderHud(
             final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
         final Minecraft client = Minecraft.getInstance();
-        if (config == null || !config.hud() || client.gui.hud.isHidden()) {
-            return;
-        }
-        final List<Component> lines = hudLines(client);
-        if (lines.isEmpty()) {
+        final List<Component> lines = hud;
+        if (lines.isEmpty() || client.gui.hud.isHidden()) {
             return;
         }
         final Font font = client.font;
@@ -476,92 +473,69 @@ public final class MapComplete {
     }
 
     public static <S> LiteralArgumentBuilder<S> command() {
-        return LiteralArgumentBuilder.<S>literal(MOD_ID)
-                .executes(context -> run(MapComplete::status))
+        return MapComplete.<S>action(MOD_ID, MapComplete::status)
+                .then(action("reset", MapComplete::reset))
                 .then(
-                        LiteralArgumentBuilder.<S>literal("reset")
-                                .executes(context -> run(MapComplete::reset)))
-                .then(
-                        LiteralArgumentBuilder.<S>literal("start")
-                                .executes(
-                                        context ->
-                                                run(
-                                                        client -> {
-                                                            if (client.player == null) {
-                                                                return;
-                                                            }
-                                                            final ChunkPos here =
-                                                                    client.player.chunkPosition();
-                                                            setStart(
-                                                                    client,
-                                                                    here.x(),
-                                                                    here.z(),
-                                                                    "your position");
-                                                        }))
+                        MapComplete.<S>action("start", MapComplete::startHere)
+                                .then(action("look", MapComplete::pickStart))
                                 .then(
-                                        LiteralArgumentBuilder.<S>literal("look")
-                                                .executes(context -> run(MapComplete::pickStart)))
-                                .then(
-                                        RequiredArgumentBuilder.<S, Integer>argument(
-                                                        "chunkX", IntegerArgumentType.integer())
+                                        MapComplete.<S>chunkArgument("chunkX")
                                                 .then(
-                                                        RequiredArgumentBuilder
-                                                                .<S, Integer>argument(
-                                                                        "chunkZ",
-                                                                        IntegerArgumentType
-                                                                                .integer())
-                                                                .executes(
-                                                                        context -> {
-                                                                            final int x =
-                                                                                    IntegerArgumentType
-                                                                                            .getInteger(
-                                                                                                    context,
-                                                                                                    "chunkX");
-                                                                            final int z =
-                                                                                    IntegerArgumentType
-                                                                                            .getInteger(
-                                                                                                    context,
-                                                                                                    "chunkZ");
-                                                                            return run(
-                                                                                    client ->
-                                                                                            setStart(
-                                                                                                    client,
-                                                                                                    x,
-                                                                                                    z,
-                                                                                                    "chosen chunk"));
-                                                                        }))))
+                                                        MapComplete.<S>chunkArgument("chunkZ")
+                                                                .executes(MapComplete::startAt))))
                 .then(
-                        LiteralArgumentBuilder.<S>literal("gap")
-                                .executes(
-                                        context ->
-                                                run(
-                                                        client ->
-                                                                feedback(
-                                                                        client,
-                                                                        "Gap: "
-                                                                                + TRACKER.gap()
-                                                                                + " empty chunks.")))
+                        MapComplete.<S>action("gap", MapComplete::showGap)
                                 .then(
                                         RequiredArgumentBuilder.<S, Integer>argument(
                                                         "chunks",
                                                         IntegerArgumentType.integer(
                                                                 0, MapCompleteConfig.MAX_GAP))
-                                                .executes(
-                                                        context -> {
-                                                            final int gap =
-                                                                    IntegerArgumentType.getInteger(
-                                                                            context, "chunks");
-                                                            return run(
-                                                                    client -> setGap(client, gap));
-                                                        })))
-                .then(
-                        LiteralArgumentBuilder.<S>literal("hud")
-                                .executes(context -> run(MapComplete::toggleHud)));
+                                                .executes(MapComplete::setGap)))
+                .then(action("hud", MapComplete::toggleHud));
     }
 
-    private static int run(final Consumer<Minecraft> action) {
-        action.accept(Minecraft.getInstance());
-        return 1;
+    private static <S> LiteralArgumentBuilder<S> action(
+            final String name, final Consumer<Minecraft> action) {
+        return LiteralArgumentBuilder.<S>literal(name)
+                .executes(
+                        context -> {
+                            action.accept(Minecraft.getInstance());
+                            return Command.SINGLE_SUCCESS;
+                        });
+    }
+
+    private static <S> RequiredArgumentBuilder<S, Integer> chunkArgument(final String name) {
+        return RequiredArgumentBuilder.argument(name, IntegerArgumentType.integer());
+    }
+
+    private static void startHere(final Minecraft client) {
+        if (client.player != null) {
+            final ChunkPos here = client.player.chunkPosition();
+            setStart(client, here.x(), here.z(), "your position");
+        }
+    }
+
+    private static int startAt(final CommandContext<?> context) {
+        setStart(
+                Minecraft.getInstance(),
+                IntegerArgumentType.getInteger(context, "chunkX"),
+                IntegerArgumentType.getInteger(context, "chunkZ"),
+                "chosen chunk");
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static void showGap(final Minecraft client) {
+        feedback(client, "Gap: " + TRACKER.gap() + " empty chunks.");
+    }
+
+    private static int setGap(final CommandContext<?> context) {
+        final int gap = IntegerArgumentType.getInteger(context, "chunks");
+        TRACKER.setGap(gap);
+        config.setGap(gap);
+        COMPLETION.reset();
+        scan = TRACKER.scan();
+        feedback(Minecraft.getInstance(), "Gap set to " + gap + " empty chunks.");
+        return Command.SINGLE_SUCCESS;
     }
 
     private static void status(final Minecraft client) {

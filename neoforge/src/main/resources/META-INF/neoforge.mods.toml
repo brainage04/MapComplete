@@ -1,17 +1,16 @@
 modLoader="javafml"
 loaderVersion="[11,)"
 license="MIT"
+issueTrackerURL="https://github.com/brainage04/MapComplete/issues"
 
 [[mods]]
 modId="mapcomplete"
 version="${version}"
 displayName="MapComplete"
 authors="brainage04"
-# Mod list: iconFile is the list-row icon, logoFile the banner above the details
-# (NeoForge DefaultModDisplayInfo#icon and #banner).
-iconFile="assets/mapcomplete/icon.png"
-logoFile="assets/mapcomplete/icon.png"
 description='''Tells you when you have received every chunk of a map and when World Downloader has captured them'''
+iconFile="assets/mapcomplete/icon.png"
+displayURL="https://github.com/brainage04/MapComplete"
 
 [[mixins]]
 config="mapcomplete.mixins.json"

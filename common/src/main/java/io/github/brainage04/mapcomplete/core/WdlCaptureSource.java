@@ -31,8 +31,7 @@ public final class WdlCaptureSource implements ICaptureSource {
             return new WdlCaptureSource(
                     () -> Wdl.state(), () -> IWdlAccessor.mapcomplete$controller().savedChunks());
         } catch (LinkageError e) {
-            final CaptureSnapshot unreadable = unreadable(e);
-            return dimensionId -> unreadable;
+            return dimensionId -> CaptureSnapshot.UNREADABLE;
         }
     }
 
@@ -46,13 +45,9 @@ public final class WdlCaptureSource implements ICaptureSource {
                         default -> CaptureSnapshot.EnumKind.IDLE;
                     };
             final long[] chunks = this.savedChunks.get().snapshot(dimensionId);
-            return new CaptureSnapshot(kind, new LongOpenHashSet(chunks), "");
+            return new CaptureSnapshot(kind, new LongOpenHashSet(chunks));
         } catch (RuntimeException | LinkageError e) {
-            return unreadable(e);
+            return CaptureSnapshot.UNREADABLE;
         }
-    }
-
-    private static CaptureSnapshot unreadable(final Throwable cause) {
-        return CaptureSnapshot.unreadable("WDL capture records not readable: " + cause);
     }
 }

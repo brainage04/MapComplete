@@ -37,7 +37,7 @@ and the panel points at the nearest one. When such a chunk does arrive later it 
 
 ## Using it with WDL
 
-1. Install MapComplete next to WDL 1.3.0+26.3 and Fabric API in a Fabric 26.3 instance.
+1. Install MapComplete next to WDL 1.3.0+26.3 in a Fabric (with Fabric API) or NeoForge 26.3 instance.
 2. Join the server and get onto the game map.
 3. Start the download in WDL. WDL forgets what it captured when a download starts, and it only captures chunks your client has loaded, so start it before you fly around.
 4. If you entered the world in a waiting lobby that is not part of the map, set the start chunk once you are on the map (press `]`, see below).

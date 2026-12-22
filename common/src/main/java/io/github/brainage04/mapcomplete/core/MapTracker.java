@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * A chunk the server has not sent although the player stood right next to it for a while is marked
@@ -23,7 +24,7 @@ public final class MapTracker {
     private long start;
 
     public MapTracker(final int gap) {
-        this.setGap(gap);
+        this.gap = gap;
     }
 
     public int gap() {
@@ -31,9 +32,6 @@ public final class MapTracker {
     }
 
     public void setGap(final int gap) {
-        if (gap < 0) {
-            throw new IllegalArgumentException("gap must not be negative: " + gap);
-        }
         this.gap = gap;
     }
 
@@ -42,7 +40,7 @@ public final class MapTracker {
     }
 
     public void setStart(final int x, final int z) {
-        this.start = ChunkKeys.pack(x, z);
+        this.start = ChunkPos.pack(x, z);
     }
 
     public void clear() {
@@ -51,13 +49,13 @@ public final class MapTracker {
     }
 
     public void observe(final int x, final int z, final boolean filled) {
-        final long key = ChunkKeys.pack(x, z);
+        final long key = ChunkPos.pack(x, z);
         this.known.put(key, filled ? FILLED : EMPTY);
         this.missingTicks.remove(key);
     }
 
     public void noteMissing(final int x, final int z, final int ticks, final int limitTicks) {
-        final long key = ChunkKeys.pack(x, z);
+        final long key = ChunkPos.pack(x, z);
         if (this.known.get(key) != UNKNOWN || limitTicks <= 0) {
             return;
         }
@@ -66,11 +64,6 @@ public final class MapTracker {
             this.known.put(key, NEVER_ARRIVED);
             this.missingTicks.remove(key);
         }
-    }
-
-    public boolean isReceived(final int x, final int z) {
-        final byte state = this.known.get(ChunkKeys.pack(x, z));
-        return state == EMPTY || state == FILLED;
     }
 
     public MapScan scan() {
@@ -86,11 +79,11 @@ public final class MapTracker {
         queue.enqueue(this.start);
         while (!queue.isEmpty()) {
             final long node = queue.dequeueLong();
-            final int nodeX = ChunkKeys.x(node);
-            final int nodeZ = ChunkKeys.z(node);
+            final int nodeX = ChunkPos.getX(node);
+            final int nodeZ = ChunkPos.getZ(node);
             for (int dx = -link; dx <= link; dx++) {
                 for (int dz = -link; dz <= link; dz++) {
-                    final long key = ChunkKeys.pack(nodeX + dx, nodeZ + dz);
+                    final long key = ChunkPos.pack(nodeX + dx, nodeZ + dz);
                     final byte state = this.known.get(key);
                     if (state == UNKNOWN) {
                         frontier.add(key);
@@ -102,6 +95,6 @@ public final class MapTracker {
                 }
             }
         }
-        return new MapScan(map, frontier, neverArrived, this.gap);
+        return new MapScan(map, frontier, neverArrived);
     }
 }

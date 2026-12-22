@@ -7,6 +7,10 @@
 	"authors": [
 		"brainage04"
 	],
+	"contact": {
+		"homepage": "https://github.com/brainage04/MapComplete",
+		"sources": "https://github.com/brainage04/MapComplete"
+	},
 	"license": "MIT",
 	"icon": "assets/mapcomplete/icon.png",
 	"environment": "client",

@@ -3,10 +3,11 @@ package io.github.brainage04.mapcomplete.core;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.OptionalLong;
+import net.minecraft.world.level.ChunkPos;
 
-public record MapScan(LongSet mapChunks, LongSet frontier, LongSet neverArrived, int gap) {
+public record MapScan(LongSet mapChunks, LongSet frontier, LongSet neverArrived) {
     public static final MapScan NONE =
-            new MapScan(LongSets.EMPTY_SET, LongSets.EMPTY_SET, LongSets.EMPTY_SET, 0);
+            new MapScan(LongSets.EMPTY_SET, LongSets.EMPTY_SET, LongSets.EMPTY_SET);
 
     public boolean explored() {
         return !this.mapChunks.isEmpty() && this.frontier.isEmpty() && this.neverArrived.isEmpty();
@@ -20,8 +21,8 @@ public record MapScan(LongSet mapChunks, LongSet frontier, LongSet neverArrived,
         long best = 0;
         long bestDistance = Long.MAX_VALUE;
         for (long key : chunks) {
-            final long dx = ChunkKeys.x(key) - chunkX;
-            final long dz = ChunkKeys.z(key) - chunkZ;
+            final long dx = ChunkPos.getX(key) - chunkX;
+            final long dz = ChunkPos.getZ(key) - chunkZ;
             final long distance = dx * dx + dz * dz;
             if (distance < bestDistance) {
                 bestDistance = distance;

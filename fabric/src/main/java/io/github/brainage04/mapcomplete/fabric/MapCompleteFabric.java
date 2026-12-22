@@ -15,9 +15,7 @@ public final class MapCompleteFabric implements ClientModInitializer {
         final FabricLoader loader = FabricLoader.getInstance();
         MapComplete.initialize(
                 loader.getConfigDir(), loader.isModLoaded(MapComplete.DOWNLOADER_ID));
-        KeyMappingHelper.registerKeyMapping(MapComplete.RESET);
-        KeyMappingHelper.registerKeyMapping(MapComplete.PICK_START);
-        KeyMappingHelper.registerKeyMapping(MapComplete.TOGGLE_HUD);
+        MapComplete.KEYS.forEach(KeyMappingHelper::registerKeyMapping);
         ClientTickEvents.END_CLIENT_TICK.register(MapComplete::tick);
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(MapComplete.MOD_ID, "status"),

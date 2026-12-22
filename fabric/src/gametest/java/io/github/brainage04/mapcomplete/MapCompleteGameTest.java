@@ -4,7 +4,6 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.serialization.JsonOps;
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
-import io.github.brainage04.mapcomplete.core.ChunkKeys;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.MapScan;
 import io.github.brainage04.mapcomplete.mixin.IWdlAccessor;
@@ -150,7 +149,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 client -> !MapComplete.startPending() && !MapComplete.scan().mapChunks().isEmpty(),
                 600,
                 () -> "tracking did not start: " + describe(context));
-        check(MapComplete.start() == ChunkKeys.pack(0, 0), "the map starts at the spawn chunk");
+        check(MapComplete.start() == ChunkPos.pack(0, 0), "the map starts at the spawn chunk");
         check(
                 MapComplete.phase() == Completion.EnumPhase.SEARCHING,
                 "the first view is not the whole map: " + describe(context));
@@ -240,7 +239,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_RBRACKET);
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
         check(
-                MapComplete.start() == ChunkKeys.pack(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1]),
+                MapComplete.start() == ChunkPos.pack(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1]),
                 "reset starts at the player's chunk");
         check(
                 MapComplete.phase() == Completion.EnumPhase.SEARCHING,
@@ -250,7 +249,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         typeCommand(context, "mapcomplete start 0 0");
         waitUntil(
                 context,
-                client -> MapComplete.start() == ChunkKeys.pack(0, 0),
+                client -> MapComplete.start() == ChunkPos.pack(0, 0),
                 100,
                 () -> "start command");
     }
@@ -287,7 +286,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 200,
                 () -> "WDL download did not start: " + describe(context));
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
-        final long farIsland = ChunkKeys.pack(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1]);
+        final long farIsland = ChunkPos.pack(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1]);
         check(
                 MapComplete.phase() == Completion.EnumPhase.EXPLORED,
                 "not captured yet: " + describe(context));
@@ -448,7 +447,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 client -> {
                     final ChunkPos here = client.player.chunkPosition();
                     return MapScan.nearest(chunks.get(), here.x(), here.z()).stream()
-                            .mapToObj(key -> new ChunkPos(ChunkKeys.x(key), ChunkKeys.z(key)))
+                            .mapToObj(key -> new ChunkPos(ChunkPos.getX(key), ChunkPos.getZ(key)))
                             .findFirst();
                 });
     }
@@ -496,19 +495,19 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
     private static LongSet mapChunks() {
         final LongOpenHashSet set = new LongOpenHashSet();
         for (int[] island : MAP_ISLANDS) {
-            set.add(ChunkKeys.pack(island[0], island[1]));
+            set.add(ChunkPos.pack(island[0], island[1]));
         }
         return set;
     }
 
     private static LongSet chunks(final int x, final int z) {
         final LongOpenHashSet set = new LongOpenHashSet();
-        set.add(ChunkKeys.pack(x, z));
+        set.add(ChunkPos.pack(x, z));
         return set;
     }
 
     private static String chunkText(final long chunk) {
-        return "(" + ChunkKeys.x(chunk) + ", " + ChunkKeys.z(chunk) + ")";
+        return "(" + ChunkPos.getX(chunk) + ", " + ChunkPos.getZ(chunk) + ")";
     }
 
     private static String describe(final ClientGameTestContext context) {
