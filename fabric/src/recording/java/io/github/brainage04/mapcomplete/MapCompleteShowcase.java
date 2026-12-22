@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -208,15 +209,15 @@ public final class MapCompleteShowcase {
         this.stage(
                 "gap",
                 "Which islands belong to the map",
-                "Up to 3 empty chunks apart. /mapcomplete gap changes that",
+                "Up to 3 empty chunks apart. /mapcomplete config gap changes that",
                 () -> {
                     this.expect("Map chunks: 4 ");
                     this.rest(16);
-                    this.type("mapcomplete gap 4");
+                    this.type("mapcomplete config gap 4");
                     this.expect("Map chunks: 5 ");
                     this.rest(24);
                 });
-        ClientGameTestCommands.runCommand(this.context, "mapcomplete gap 3");
+        ClientGameTestCommands.runCommand(this.context, "mapcomplete config gap 3");
 
         this.travelTo(LONE_ISLAND, WEST);
         ClientGameTestCommands.runCommand(this.context, "mapcomplete start");
@@ -245,6 +246,28 @@ public final class MapCompleteShowcase {
                     this.expect("Map chunks: 1 ");
                     this.rest(24);
                 });
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "start.chunk",
+                "Or name the chunk where the map starts",
+                "/mapcomplete start <chunkX> <chunkZ>",
+                () -> {
+                    this.type("mapcomplete start %d 0".formatted(LAST_ISLAND));
+                    this.expect("Map chunks: 4 ");
+                    this.rest(24);
+                });
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "panel.chat",
+                "\\ hides the panel",
+                "/mapcomplete prints it in chat",
+                () -> {
+                    this.togglePanel();
+                    this.rest(12);
+                    this.type("mapcomplete");
+                    ClientGameTestCommands.awaitChat(this.context, "Map chunks: 4 ");
+                    this.rest(24);
+                });
     }
 
     private void stage(
@@ -255,7 +278,6 @@ public final class MapCompleteShowcase {
         ClientGameTestStages.endStage(this.context, id);
     }
 
-    /** The picture may stand still while the viewer reads it. */
     private void rest(final int ticks) {
         ClientGameTestStages.hold(this.context, ticks);
     }
@@ -287,10 +309,6 @@ public final class MapCompleteShowcase {
                                 .map(Component::getString)
                                 .anyMatch(line -> line.contains(text)),
                 "the panel shows " + text);
-    }
-
-    private void reach(final Completion.EnumPhase phase) {
-        this.waitUntil(client -> MapComplete.phase() == phase, "the map is " + phase);
     }
 
     private void waitUntil(final Predicate<Minecraft> condition, final String expected) {
@@ -335,10 +353,7 @@ public final class MapCompleteShowcase {
         }
     }
 
-    /**
-     * Flies to an island between two scenes. A teleport would have the client load the chunks
-     * around the player again.
-     */
+    /** Flies to an island between two scenes, so the chunks around it are already there. */
     private void travelTo(final int island, final float yaw) {
         ClientGameTestPlayerActions.lookLevel(this.context, middleOf(island));
         this.flyTo(island);
@@ -353,7 +368,7 @@ public final class MapCompleteShowcase {
     }
 
     private static Vec3 middleOf(final int island) {
-        return new Vec3(island * 16 + 8.5D, GROUND + 1.0D, 8.5D);
+        return new Vec3(SectionPos.sectionToBlockCoord(island, SectionPos.SECTION_HALF_SIZE) + 0.5D, GROUND + 1.0D, 8.5D);
     }
 
     private static ServerPlayer player(final MinecraftServer server) {
@@ -400,7 +415,7 @@ public final class MapCompleteShowcase {
 
     /** A grass island with an oak and a banner tower in its own colour. */
     private static void island(final MinecraftServer server, final int chunk, final String colour) {
-        final int west = chunk * 16;
+        final int west = SectionPos.sectionToBlockCoord(chunk);
         run(server, "forceload add %d 0".formatted(west));
         for (final String command :
                 List.of(
