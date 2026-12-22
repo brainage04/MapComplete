@@ -534,7 +534,6 @@ public final class MapComplete {
         if (values.neverArrivedSeconds != neverArrivedSeconds) {
             neverArrivedSeconds = values.neverArrivedSeconds;
             TRACKER.forgetNeverArrived();
-            scan = TRACKER.scan();
         }
         if (values.gap != TRACKER.gap()) {
             TRACKER.setGap(values.gap);

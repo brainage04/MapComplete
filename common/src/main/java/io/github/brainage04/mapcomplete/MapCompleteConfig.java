@@ -9,6 +9,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.Strictness;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -49,7 +50,7 @@ public final class MapCompleteConfig {
             this.readable = true;
         } catch (IOException | JsonParseException failure) {
             MapComplete.LOGGER.warn(
-                    "Could not read {}: {}", this.file, failure.toString().replace('\n', ' '));
+                    "Could not read {}: {}", this.file, failure.toString().replaceAll("\\s+", " "));
             this.readable = false;
         }
         return this.readable;
@@ -103,7 +104,7 @@ public final class MapCompleteConfig {
         return values;
     }
 
-    // Gson itself reads "typo" as false and 1.9 as 1.
+    // Reading a JsonObject into a class, Gson takes "typo" as false and 1.9 as 1.
     private static boolean bool(final JsonObject object, final String key, final boolean missing) {
         final JsonElement value = object.get(key);
         if (value == null) {
@@ -122,9 +123,11 @@ public final class MapCompleteConfig {
             return missing;
         }
         if (value instanceof JsonPrimitive primitive && primitive.isNumber()) {
-            final double number = primitive.getAsDouble();
-            if (number == Math.rint(number) && number >= 0 && number <= max) {
-                return (int) number;
+            final BigDecimal number = primitive.getAsBigDecimal();
+            if (number.signum() >= 0
+                    && number.compareTo(BigDecimal.valueOf(max)) <= 0
+                    && number.stripTrailingZeros().scale() <= 0) {
+                return number.intValue();
             }
         }
         throw new JsonParseException(key + " must be a whole number from 0 to " + max);
