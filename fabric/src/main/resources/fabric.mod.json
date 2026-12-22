@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "Shows when every chunk of the current map has been received and captured by Archive World Downloader.",
+	"authors": [
+		"brainage04"
+	],
+	"license": "MIT",
+	"icon": "assets/mapcomplete/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.brainage04.mapcomplete.fabric.MapCompleteFabric"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"wdl": "*"
+	},
+	"accessWidener": "mapcomplete.accesswidener"
+}

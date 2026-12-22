@@ -1,0 +1,13 @@
+productionGameTests {
+    // The client GameTest's client and its dedicated server share this JVM.
+    clientJvmArgs.add("-Xmx3g")
+}
+
+// -PwdlJar=<path to an Archive World Downloader jar> loads that jar into the client GameTest, which
+// then also starts a real download and checks the capture against the saved region files.
+def wdlJar = providers.gradleProperty("wdlJar").orNull
+if (wdlJar != null) {
+    dependencies {
+        productionRuntimeMods files(wdlJar)
+    }
+}

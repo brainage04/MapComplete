@@ -1,0 +1,6 @@
+{
+  "key.category.mapcomplete.main": "MapComplete",
+  "key.mapcomplete.reset": "Reset map tracking here",
+  "key.mapcomplete.pick_start": "Start map at looked-at chunk",
+  "key.mapcomplete.toggle_hud": "Toggle MapComplete HUD"
+}

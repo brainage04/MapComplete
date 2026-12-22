@@ -1,0 +1,9 @@
+plugins {
+	id 'io.github.brainage04.multiloader-mod-conventions' version "${minecraftmodconventions_version}"
+}
+
+multiLoaderModConventions {
+	// Client-only mod: NeoForge GameTests run on a dedicated server, where this mod does nothing.
+	neoForgeGameTests = false
+	publishing = false
+}

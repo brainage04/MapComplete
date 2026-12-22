@@ -1,0 +1,12 @@
+diff --git a/common/src/main/java/io/github/brainage04/mapcomplete/core/CaptureSnapshot.java b/common/src/main/java/io/github/brainage04/mapcomplete/core/CaptureSnapshot.java
+--- a/common/src/main/java/io/github/brainage04/mapcomplete/core/CaptureSnapshot.java
++++ b/common/src/main/java/io/github/brainage04/mapcomplete/core/CaptureSnapshot.java
+@@ -5,7 +5,7 @@ import it.unimi.dsi.fastutil.longs.LongSets;
+ 
+ public record CaptureSnapshot(EnumKind kind, LongSet captured, String detail) {
+     public static final CaptureSnapshot ABSENT =
+-            new CaptureSnapshot(EnumKind.ABSENT, LongSets.EMPTY_SET, "");
++            new CaptureSnapshot(EnumKind.IDLE, LongSets.EMPTY_SET, "");
+ 
+     public enum EnumKind {
+         ABSENT,

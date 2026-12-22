@@ -1,0 +1,15 @@
+# Development
+
+This page covers only what differs from [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md).
+
+## Reading WDL's capture state
+
+WDL has no public API for this. MapComplete reads the index WDL keeps for its coverage overlay, through reflection: `world.thearchive.wdl.Wdl.state()` and the private static `Wdl.controller`, whose `savedChunks().snapshot(dimensionId)` lists the chunks the running download has captured. WDL adds a chunk there as soon as it has taken the chunk's snapshot, clears the index when a download starts and once its save has finished, and keys it by the client's dimension id, the same id MapComplete uses. This was checked against the source of WDL `1.3.0+26.2`, and the client GameTest with `-PwdlJar` passes with the WDL `1.3.0+26.3` jar. If a different WDL version lacks any of these, the panel says `records unreadable` and the map can never reach captured.
+
+## Client GameTest
+
+Passing `-PwdlJar=/path/to/archive-wdl-fabric-1.3.0+26.3.jar` to `:fabric:runProductionClientGameTest` loads that WDL jar too.
+
+The client GameTest starts a local dedicated server with a void world and stone islands and explores it by flying toward the panel's arrow. Without WDL it checks that the map (three islands three chunks apart) reaches explored while a fourth island five chunks away stays out, that no capture is confirmed, and that the gap command and the reset key work. With `-PwdlJar`, that WDL jar is loaded too: the map is first explored with no download running (capture not confirmed), then a real download is started at the spawn, the panel points at the map chunks WDL has not captured, the map counts as captured only once WDL's own index holds every map chunk, and after `/wdl stop` the saved region files must contain every map chunk. It never connects to a public server.
+
+The NeoForge jar is built from the same code but has not been tested in game.

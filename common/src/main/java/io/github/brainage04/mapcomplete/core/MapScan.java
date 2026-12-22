@@ -1,0 +1,33 @@
+package io.github.brainage04.mapcomplete.core;
+
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
+import java.util.OptionalLong;
+
+public record MapScan(LongSet mapChunks, LongSet frontier, LongSet neverArrived, int gap) {
+    public static final MapScan NONE =
+            new MapScan(LongSets.EMPTY_SET, LongSets.EMPTY_SET, LongSets.EMPTY_SET, 0);
+
+    public boolean explored() {
+        return !this.mapChunks.isEmpty() && this.frontier.isEmpty() && this.neverArrived.isEmpty();
+    }
+
+    public boolean onlyNeverArrivedLeft() {
+        return !this.mapChunks.isEmpty() && this.frontier.isEmpty() && !this.neverArrived.isEmpty();
+    }
+
+    public static OptionalLong nearest(final LongSet chunks, final int chunkX, final int chunkZ) {
+        long best = 0;
+        long bestDistance = Long.MAX_VALUE;
+        for (long key : chunks) {
+            final long dx = ChunkKeys.x(key) - chunkX;
+            final long dz = ChunkKeys.z(key) - chunkZ;
+            final long distance = dx * dx + dz * dz;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = key;
+            }
+        }
+        return bestDistance == Long.MAX_VALUE ? OptionalLong.empty() : OptionalLong.of(best);
+    }
+}
