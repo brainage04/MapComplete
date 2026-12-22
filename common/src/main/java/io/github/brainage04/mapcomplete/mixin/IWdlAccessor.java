@@ -12,6 +12,6 @@ import world.thearchive.wdl.core.CaptureController;
 public interface IWdlAccessor {
     @Accessor("controller")
     static CaptureController mapcomplete$controller() {
-        throw new AssertionError("Mixin replaces this body");
+        throw new IllegalStateException("Mixin replaces this body");
     }
 }
