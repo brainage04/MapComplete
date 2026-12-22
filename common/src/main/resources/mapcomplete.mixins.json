@@ -1,0 +1,8 @@
+{
+	"required": false,
+	"package": "io.github.brainage04.mapcomplete.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"IWdlAccessor"
+	]
+}

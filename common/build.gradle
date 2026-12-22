@@ -1,0 +1,3 @@
+dependencies {
+	compileOnly "maven.modrinth:wdl:${rootProject.wdl_version}"
+}

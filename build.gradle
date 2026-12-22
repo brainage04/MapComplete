@@ -7,3 +7,18 @@ multiLoaderModConventions {
 	neoForgeGameTests = false
 	publishing = false
 }
+
+// Archive World Downloader is optional, so nothing here reaches a release JAR.
+subprojects {
+	repositories {
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'Modrinth'
+					url = 'https://api.modrinth.com/maven'
+				}
+			}
+			filter { includeGroup 'maven.modrinth' }
+		}
+	}
+}
