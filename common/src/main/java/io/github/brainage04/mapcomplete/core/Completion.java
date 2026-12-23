@@ -1,5 +1,6 @@
 package io.github.brainage04.mapcomplete.core;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -58,6 +59,7 @@ public final class Completion {
 
     private EnumPhase phase = EnumPhase.SEARCHING;
     private LongSet uncaptured = LongSets.EMPTY_SET;
+    private final LongArrayList missing = new LongArrayList();
     private @Nullable MapScan lastScan;
     private @Nullable CaptureSnapshot lastCapture;
 
@@ -109,28 +111,18 @@ public final class Completion {
                 });
     }
 
-    private static LongSet uncaptured(final LongSet mapChunks, final CaptureSnapshot capture) {
+    private LongSet uncaptured(final LongSet mapChunks, final CaptureSnapshot capture) {
         if (capture.captured().isEmpty()) {
             return mapChunks;
         }
-        int count = 0;
-        for (final LongIterator chunks = mapChunks.iterator(); chunks.hasNext(); ) {
-            if (!capture.captured(chunks.nextLong())) {
-                count++;
-            }
-        }
-        if (count == 0) {
-            return LongSets.EMPTY_SET;
-        }
-        // Sized up front: growing a set while filling it in another set's order is quadratic.
-        final LongOpenHashSet missing = new LongOpenHashSet(count);
+        this.missing.clear();
         for (final LongIterator chunks = mapChunks.iterator(); chunks.hasNext(); ) {
             final long chunk = chunks.nextLong();
             if (!capture.captured(chunk)) {
-                missing.add(chunk);
+                this.missing.add(chunk);
             }
         }
-        return missing;
+        return this.missing.isEmpty() ? LongSets.EMPTY_SET : new LongOpenHashSet(this.missing);
     }
 
     private static EnumAnnouncement exploredAnnouncement(final CaptureSnapshot.EnumKind kind) {
