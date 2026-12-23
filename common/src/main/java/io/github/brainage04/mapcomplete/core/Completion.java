@@ -76,6 +76,8 @@ public final class Completion {
         this.uncaptured = LongSets.EMPTY_SET;
         this.lastScan = null;
         this.lastCapture = null;
+        this.missing.clear();
+        this.missing.trim();
     }
 
     public Optional<EnumAnnouncement> update(final MapScan scan, final CaptureSnapshot capture) {
