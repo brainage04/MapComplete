@@ -115,9 +115,13 @@ public final class MapTracker {
         if (this.startsOver) {
             this.startsOver = false;
             this.latest = null;
+            // Each scan copies these tables, so a small map must not keep the size of a large one.
             this.map.clear();
+            this.map.trim();
             this.frontier.clear();
+            this.frontier.trim();
             this.neverArrived.clear();
+            this.neverArrived.trim();
             this.unsearched.clear();
             // The start chunk anchors the search even when it is empty (a player above the void).
             if (this.known.get(this.start) == FILLED) {

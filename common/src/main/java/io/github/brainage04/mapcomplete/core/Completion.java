@@ -113,8 +113,17 @@ public final class Completion {
         if (capture.captured().isEmpty()) {
             return mapChunks;
         }
-        // Sized up front: filling a small set in another set's order is quadratic.
-        final LongOpenHashSet missing = new LongOpenHashSet(mapChunks.size());
+        int count = 0;
+        for (final LongIterator chunks = mapChunks.iterator(); chunks.hasNext(); ) {
+            if (!capture.captured(chunks.nextLong())) {
+                count++;
+            }
+        }
+        if (count == 0) {
+            return LongSets.EMPTY_SET;
+        }
+        // Sized up front: growing a set while filling it in another set's order is quadratic.
+        final LongOpenHashSet missing = new LongOpenHashSet(count);
         for (final LongIterator chunks = mapChunks.iterator(); chunks.hasNext(); ) {
             final long chunk = chunks.nextLong();
             if (!capture.captured(chunk)) {
