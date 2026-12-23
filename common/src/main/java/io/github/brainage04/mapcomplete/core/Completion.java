@@ -6,7 +6,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Captured is only ever reported from the downloader's records, never from elapsed time. With no
@@ -84,7 +84,7 @@ public final class Completion {
         }
         this.lastScan = scan;
         this.lastCapture = capture;
-        this.uncaptured = uncaptured(scan.mapChunks(), capture);
+        this.uncaptured = this.uncaptured(scan.mapChunks(), capture);
         final EnumPhase next;
         if (scan.explored()) {
             next =
