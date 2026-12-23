@@ -1,9 +1,11 @@
 package io.github.brainage04.mapcomplete.core;
 
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Captured is only ever reported from the downloader's records, never from elapsed time. With no
@@ -56,6 +58,8 @@ public final class Completion {
 
     private EnumPhase phase = EnumPhase.SEARCHING;
     private LongSet uncaptured = LongSets.EMPTY_SET;
+    private @Nullable MapScan lastScan;
+    private @Nullable CaptureSnapshot lastCapture;
 
     public EnumPhase phase() {
         return this.phase;
@@ -68,20 +72,21 @@ public final class Completion {
     public void reset() {
         this.phase = EnumPhase.SEARCHING;
         this.uncaptured = LongSets.EMPTY_SET;
+        this.lastScan = null;
+        this.lastCapture = null;
     }
 
     public Optional<EnumAnnouncement> update(final MapScan scan, final CaptureSnapshot capture) {
-        final LongOpenHashSet missing = new LongOpenHashSet();
-        for (long chunk : scan.mapChunks()) {
-            if (!capture.captured(chunk)) {
-                missing.add(chunk);
-            }
+        if (scan == this.lastScan && capture == this.lastCapture) {
+            return Optional.empty();
         }
-        this.uncaptured = missing;
+        this.lastScan = scan;
+        this.lastCapture = capture;
+        this.uncaptured = uncaptured(scan.mapChunks(), capture);
         final EnumPhase next;
         if (scan.explored()) {
             next =
-                    capture.readable() && missing.isEmpty()
+                    capture.readable() && this.uncaptured.isEmpty()
                             ? EnumPhase.CAPTURED
                             : EnumPhase.EXPLORED;
         } else if (scan.onlyNeverArrivedLeft()) {
@@ -102,6 +107,21 @@ public final class Completion {
                     case SEARCHING ->
                             throw new IllegalStateException("SEARCHING is the lowest phase");
                 });
+    }
+
+    private static LongSet uncaptured(final LongSet mapChunks, final CaptureSnapshot capture) {
+        if (capture.captured().isEmpty()) {
+            return mapChunks;
+        }
+        // Sized up front: filling a small set in another set's order is quadratic.
+        final LongOpenHashSet missing = new LongOpenHashSet(mapChunks.size());
+        for (final LongIterator chunks = mapChunks.iterator(); chunks.hasNext(); ) {
+            final long chunk = chunks.nextLong();
+            if (!capture.captured(chunk)) {
+                missing.add(chunk);
+            }
+        }
+        return missing;
     }
 
     private static EnumAnnouncement exploredAnnouncement(final CaptureSnapshot.EnumKind kind) {
