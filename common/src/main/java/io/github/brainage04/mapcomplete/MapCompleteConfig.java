@@ -9,7 +9,6 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.Strictness;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -122,13 +121,11 @@ public final class MapCompleteConfig {
         if (value == null) {
             return missing;
         }
-        if (value instanceof JsonPrimitive primitive && primitive.isNumber()) {
-            final BigDecimal number = primitive.getAsBigDecimal();
-            if (number.signum() >= 0
-                    && number.compareTo(BigDecimal.valueOf(max)) <= 0
-                    && number.stripTrailingZeros().scale() <= 0) {
-                return number.intValue();
-            }
+        if (value instanceof JsonPrimitive primitive
+                && primitive.isNumber()
+                && primitive.getAsString().matches("\\d{1,3}")
+                && primitive.getAsInt() <= max) {
+            return primitive.getAsInt();
         }
         throw new JsonParseException(key + " must be a whole number from 0 to " + max);
     }

@@ -498,6 +498,8 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                             "{\"gap\": \"wide\"}",
                             "{\"gap\": 1.0000000000000001}",
                             "{\"gap\": 4294967297}",
+                            "{\"gap\": 1e10000}",
+                            "{\"gap\": -1}",
                             "{\"hud\": \"typo\"}",
                             "{\"hud\": null}",
                             "{gap: 1}",
