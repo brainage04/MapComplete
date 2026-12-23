@@ -501,6 +501,13 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                             "{",
                             "{\"gap\": 17}",
                             "{\"gap\": \"wide\"}",
+                            "{\"gap\": 1.0000000000000001}",
+                            "{\"gap\": 4294967297}",
+                            "{\"gap\": 1e10000}",
+                            "{\"gap\": -1}",
+                            "{\"hud\": \"typo\"}",
+                            "{\"hud\": null}",
+                            "{gap: 1}",
                             "{\"gap\": 1, \"gab\": 2}")) {
                 Files.writeString(file, broken);
                 typeCommand(context, "mapcomplete config reload");
@@ -510,6 +517,12 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 typeCommand(context, "mapcomplete config sounds disable");
                 ClientGameTestCommands.awaitChat(context, "This lasts until you close the game");
                 ClientGameTestCommands.clearChat(context);
+                context.getInput().pressKey(InputConstants.KEY_BACKSLASH);
+                context.waitTicks(2);
+                check(hudText(context).isEmpty(), "the key hides the panel with a broken file");
+                context.getInput().pressKey(InputConstants.KEY_BACKSLASH);
+                context.waitTicks(2);
+                check(!hudText(context).isEmpty(), "the key shows the panel again");
                 check(Files.readString(file).equals(broken), "a broken file was overwritten");
             }
 

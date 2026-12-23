@@ -9,7 +9,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
-/** The {@code /mapcomplete config} command. */
 final class ConfigCommand {
     private static final String STATUS = "status";
     private static final String NOT_SAVED =
@@ -22,7 +21,6 @@ final class ConfigCommand {
     private final Consumer<String> reply;
     private final Runnable changed;
 
-    /** {@code changed} runs after every change, so the map is searched with the new settings. */
     ConfigCommand(
             final MapCompleteConfig config, final Consumer<String> reply, final Runnable changed) {
         this.config = config;

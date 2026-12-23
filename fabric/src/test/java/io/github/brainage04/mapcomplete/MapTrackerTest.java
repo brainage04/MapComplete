@@ -182,6 +182,20 @@ class MapTrackerTest {
     }
 
     @Test
+    void forgettingNeverArrivedChunksMakesThemUnknownAgain() {
+        final MapTracker tracker = new MapTracker(0);
+        tracker.setStart(0, 0);
+        tracker.observe(0, 0, true);
+        tracker.noteMissing(1, 0, 10, 10);
+        assertTrue(tracker.scan().neverArrived().contains(ChunkPos.pack(1, 0)));
+        tracker.forgetNeverArrived();
+        final MapScan scan = tracker.scan();
+        assertTrue(scan.neverArrived().isEmpty());
+        assertTrue(scan.frontier().contains(ChunkPos.pack(1, 0)));
+        assertTrue(scan.mapChunks().contains(ChunkPos.pack(0, 0)));
+    }
+
+    @Test
     void neverArrivedLimitOfZeroTurnsTheHintOff() {
         final MapTracker tracker = new MapTracker(3);
         tracker.setStart(0, 0);
