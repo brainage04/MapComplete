@@ -270,6 +270,8 @@ public final class MapCompleteShowcase {
                     ClientGameTestCommands.awaitChat(this.context, "Map chunks: 1 ");
                     this.rest(24);
                 });
+        // The mod saves this choice, and the next run in this folder would start without the panel.
+        this.togglePanel();
     }
 
     private void stage(
