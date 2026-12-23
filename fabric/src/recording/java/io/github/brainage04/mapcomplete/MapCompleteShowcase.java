@@ -235,6 +235,18 @@ public final class MapCompleteShowcase {
                     this.expect("Map chunks: 4 ");
                     this.rest(30);
                 });
+        ClientGameTestCommands.runCommand(this.context, "mapcomplete start");
+        this.settle();
+        ClientGameTestCommands.clearChat(this.context);
+        this.stage(
+                "start.chunk",
+                "Or name the chunk where the map starts",
+                "/mapcomplete start <chunkX> <chunkZ>",
+                () -> {
+                    this.type("mapcomplete start %d 0".formatted(LAST_ISLAND));
+                    this.expect("Map chunks: 4 ");
+                    this.rest(24);
+                });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
                 "start.reset",
@@ -248,16 +260,6 @@ public final class MapCompleteShowcase {
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
-                "start.chunk",
-                "Or name the chunk where the map starts",
-                "/mapcomplete start <chunkX> <chunkZ>",
-                () -> {
-                    this.type("mapcomplete start %d 0".formatted(LAST_ISLAND));
-                    this.expect("Map chunks: 4 ");
-                    this.rest(24);
-                });
-        ClientGameTestCommands.clearChat(this.context);
-        this.stage(
                 "panel.chat",
                 "\\ hides the panel",
                 "/mapcomplete prints it in chat",
@@ -265,7 +267,7 @@ public final class MapCompleteShowcase {
                     this.togglePanel();
                     this.rest(12);
                     this.type("mapcomplete");
-                    ClientGameTestCommands.awaitChat(this.context, "Map chunks: 4 ");
+                    ClientGameTestCommands.awaitChat(this.context, "Map chunks: 1 ");
                     this.rest(24);
                 });
     }
@@ -368,7 +370,10 @@ public final class MapCompleteShowcase {
     }
 
     private static Vec3 middleOf(final int island) {
-        return new Vec3(SectionPos.sectionToBlockCoord(island, SectionPos.SECTION_HALF_SIZE) + 0.5D, GROUND + 1.0D, 8.5D);
+        return new Vec3(
+                SectionPos.sectionToBlockCoord(island, SectionPos.SECTION_HALF_SIZE) + 0.5D,
+                GROUND + 1.0D,
+                8.5D);
     }
 
     private static ServerPlayer player(final MinecraftServer server) {
