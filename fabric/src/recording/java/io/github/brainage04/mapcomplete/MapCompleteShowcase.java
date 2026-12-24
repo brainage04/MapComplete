@@ -10,6 +10,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import io.github.brainage04.minecraftmodconventions.PerformanceOverlayPlacement;
 import io.github.brainage04.minecraftmodconventions.RecordingPerformance;
 import java.util.List;
 import java.util.Properties;
@@ -17,13 +18,11 @@ import java.util.Set;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
@@ -59,6 +58,9 @@ public final class MapCompleteShowcase {
     private static final int LAST_ISLAND = 12;
     private static final int LONE_ISLAND = 17;
 
+    /** Over the gap before the last island, where both it and the lone island are in view. */
+    private static final int BEFORE_LAST_ISLAND = 10;
+
     /** Far enough that chunks only arrive at the edge of the picture. */
     private static final int VIEW_CHUNKS = 8;
 
@@ -66,14 +68,9 @@ public final class MapCompleteShowcase {
     private static final float WEST = 90.0F;
     private static final float DOWN = 18.0F;
 
-    private static final Identifier PANEL =
-            Identifier.fromNamespaceAndPath(MapComplete.MOD_ID, "status");
-
-    /** The film's stopwatch is drawn in the corner where the panel starts. */
-    private static final int STOPWATCH_HEIGHT = 32;
-
     private static final int TIMEOUT_TICKS = 600;
     private static final int TYPED_TICKS = 10;
+    private static final int READ_TICKS = 20;
 
     private static final int GUI_SCALE = 2;
     private static final int SETTLED_TICKS = 15;
@@ -92,15 +89,6 @@ public final class MapCompleteShowcase {
         final Properties properties = ClientGameTestServers.flatServerProperties();
         properties.setProperty("view-distance", Integer.toString(VIEW_CHUNKS));
         properties.setProperty("gamemode", "creative");
-        HudElementRegistry.replaceElement(
-                PANEL,
-                panel ->
-                        (graphics, deltaTracker) -> {
-                            graphics.pose().pushMatrix();
-                            graphics.pose().translate(0.0F, STOPWATCH_HEIGHT);
-                            panel.extractRenderState(graphics, deltaTracker);
-                            graphics.pose().popMatrix();
-                        });
         ClientGameTestRecorder.startRecording(context);
         try (TestDedicatedServerContext server =
                 context.worldBuilder()
@@ -127,6 +115,9 @@ public final class MapCompleteShowcase {
                 this.context, "renderDistance", "Load the whole scene before the film starts");
         ClientGameTestStages.allowSettingForTake(
                 this.context, "guiScale", "Fit both mods' panels beside the caption");
+        // The mod's own panel takes the corner where the recorder puts its numbers.
+        ClientGameTestRecorder.placePerformanceOverlay(
+                this.context, PerformanceOverlayPlacement.TOP_RIGHT);
         this.context.runOnClient(
                 client -> {
                     client.options.guiScale().set(GUI_SCALE);
@@ -153,7 +144,6 @@ public final class MapCompleteShowcase {
                 "Fly over a map to receive all of it",
                 "Vanilla behavior (nothing shows which chunks are missing)",
                 () -> {
-                    this.rest(8);
                     this.flyTo(SECOND_ISLAND);
                 });
 
@@ -166,10 +156,9 @@ public final class MapCompleteShowcase {
                 "The panel shows what is missing",
                 "Chunks received, chunks still unknown, and an arrow to the nearest one",
                 () -> {
-                    this.rest(6);
                     this.togglePanel();
                     this.expect("MapComplete: exploring");
-                    this.rest(30);
+                    this.rest(READ_TICKS);
                     this.flyTo(SECOND_ISLAND);
                 });
         this.stage(
@@ -178,7 +167,6 @@ public final class MapCompleteShowcase {
                 "A message and a sound tell you when nothing is missing",
                 () -> {
                     this.flyUntil(Completion.EnumPhase.EXPLORED);
-                    this.rest(30);
                 });
 
         this.travelTo(LAST_ISLAND, WEST);
@@ -191,31 +179,27 @@ public final class MapCompleteShowcase {
                     this.type("wdl start islands");
                     this.expect("MapComplete: explored, waiting for WDL");
                     this.expect("Nearest uncaptured: ");
-                    this.rest(30);
                 });
         this.stage(
                 "wdl.captured",
-                "Captured: safe to save",
-                "Fly to what is left. A message and a sound tell you when it is done",
+                "Fly to what the download has not captured",
+                "A message and a sound tell you when it is safe to save",
                 () -> {
                     this.flyUntil(Completion.EnumPhase.CAPTURED);
-                    this.rest(40);
                 });
         ClientGameTestCommands.runCommand(this.context, "wdl stop");
         this.expect("WDL: not downloading");
 
-        this.travelTo(LAST_ISLAND, EAST);
+        this.travelTo(BEFORE_LAST_ISLAND, EAST);
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
                 "gap",
                 "Which islands belong to the map",
-                "Up to 3 empty chunks apart. /mapcomplete config gap changes that",
+                "/mapcomplete config gap sets how many empty chunks may lie between two",
                 () -> {
                     this.expect("Map chunks: 4 ");
-                    this.rest(16);
                     this.type("mapcomplete config gap 4");
                     this.expect("Map chunks: 5 ");
-                    this.rest(24);
                 });
         ClientGameTestCommands.runCommand(this.context, "mapcomplete config gap 3");
 
@@ -230,10 +214,8 @@ public final class MapCompleteShowcase {
                 "[ starts the map at the block you look at",
                 () -> {
                     this.expect("Map chunks: 1 ");
-                    this.rest(16);
                     this.press(InputConstants.KEY_LBRACKET);
                     this.expect("Map chunks: 4 ");
-                    this.rest(30);
                 });
         ClientGameTestCommands.runCommand(this.context, "mapcomplete start");
         this.settle();
@@ -245,7 +227,6 @@ public final class MapCompleteShowcase {
                 () -> {
                     this.type("mapcomplete start %d 0".formatted(LAST_ISLAND));
                     this.expect("Map chunks: 4 ");
-                    this.rest(24);
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -253,10 +234,8 @@ public final class MapCompleteShowcase {
                 "A new game on the same server",
                 "] forgets every chunk and starts a new map where you are",
                 () -> {
-                    this.rest(12);
                     this.press(InputConstants.KEY_RBRACKET);
                     this.expect("Map chunks: 1 ");
-                    this.rest(24);
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -268,7 +247,6 @@ public final class MapCompleteShowcase {
                     this.rest(12);
                     this.type("mapcomplete");
                     ClientGameTestCommands.awaitChat(this.context, "Map chunks: 1 ");
-                    this.rest(24);
                 });
         // The mod saves this choice, and the next run in this folder would start without the panel.
         this.togglePanel();
