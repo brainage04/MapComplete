@@ -332,9 +332,9 @@ public final class MapComplete {
                 Component.literal(
                         "Map chunks: "
                                 + mapChunks
-                                + "   unknown frontier: "
+                                + ", unknown frontier: "
                                 + scan.frontier().size()
-                                + "   (gap "
+                                + " (gap "
                                 + TRACKER.gap()
                                 + ")"));
         if (mapChunks == 0) {

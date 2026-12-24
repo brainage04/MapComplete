@@ -60,7 +60,7 @@ The panel sits in the top-left corner (hidden with the rest of the HUD on F1):
 
 ```
 MapComplete: exploring
-Map chunks: 412   unknown frontier: 9   (gap 3)
+Map chunks: 412, unknown frontier: 9 (gap 3)
 Nearest unknown: ↗ 48 blocks NE (chunk 7, -3)
 WDL: 380/412 map chunks captured
 ```
