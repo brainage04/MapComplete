@@ -9,7 +9,9 @@ import io.github.brainage04.mapcomplete.core.MapScan;
 import io.github.brainage04.mapcomplete.mixin.IWdlAccessor;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestRecordingSession;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.UiChecks;
 import io.github.brainage04.minecraftmodconventions.mixin.ChatComponentAccessor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -31,6 +33,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
@@ -159,6 +162,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         check(
                 MapComplete.phase() == Completion.EnumPhase.SEARCHING,
                 "the first view is not the whole map: " + describe(context));
+        checkLayout(context, "exploring");
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -189,6 +193,17 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         check(MapComplete.scan().neverArrived().isEmpty(), "every chunk arrived");
     }
 
+    private static void checkLayout(final ClientGameTestContext context, final String state) {
+        if (ClientGameTestRecordingSession.isEnabled()) {
+            return;
+        }
+        UiChecks.forMod(MapComplete.MOD_ID)
+                .hud(
+                        "Panel, " + state,
+                        graphics -> MapComplete.renderHud(graphics, DeltaTracker.ONE))
+                .run(context);
+    }
+
     private static void checkWithoutDownloader(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         check(
@@ -200,6 +215,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                         "Map explored: all 3 map chunks received. WDL capture not confirmed, save"
                                 + " and check."),
                 "explored announcement: " + announcement);
+        checkLayout(context, "explored");
         final List<String> hud = hudText(context);
         check(
                 hud.getFirst().equals("MapComplete: explored, WDL capture not confirmed"),
