@@ -114,7 +114,6 @@ public final class MapCompleteShowcase {
                 this.context, "renderDistance", "Load the whole scene before the film starts");
         ClientGameTestStages.allowSettingForTake(
                 this.context, "guiScale", "Fit both mods' panels beside the caption");
-        // The mod's own panel takes the corner where the recorder puts its numbers.
         this.context.runOnClient(
                 client -> {
                     client.options.guiScale().set(GUI_SCALE);
