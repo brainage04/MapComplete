@@ -21,8 +21,8 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 
 ## Commands/Keybinds
 
-- `]` (Reset map tracking here) - forgets every chunk and starts a new map at your chunk
-- `[` (Start map at looked-at chunk) - keeps every chunk received so far and moves the start to the chunk under your crosshair, or to your own chunk when you look at no block
+- `]` (Reset Map Tracking Here) - forgets every chunk and starts a new map at your chunk
+- `[` (Start Map At Looked-At Chunk) - keeps every chunk received so far and moves the start to the chunk under your crosshair, or to your own chunk when you look at no block
 - `\` (Toggle the panel) - shows or hides the panel
 - `/mapcomplete` - prints the panel to chat
 - `/mapcomplete reset` - does the same as the reset key
