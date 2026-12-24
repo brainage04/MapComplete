@@ -407,7 +407,7 @@ public final class MapComplete {
 
     private static Component captureLine(final int mapChunks) {
         final int captured = mapChunks - COMPLETION.uncaptured().size();
-        final String counts = captured + "/" + mapChunks + " map chunks captured";
+        final String counts = Completion.capturedCount(captured, mapChunks);
         return switch (captureSnapshot.kind()) {
             case ABSENT ->
                     Component.literal("WDL: not installed, capture cannot be confirmed")

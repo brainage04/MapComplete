@@ -61,6 +61,10 @@ public final class Completion {
         return number + " " + noun + (number == 1 ? "" : "s");
     }
 
+    public static String capturedCount(final int captured, final int mapChunks) {
+        return captured + "/" + count(mapChunks, "map chunk") + " captured";
+    }
+
     private EnumPhase phase = EnumPhase.SEARCHING;
     private LongSet uncaptured = LongSets.EMPTY_SET;
     private final LongArrayList missing = new LongArrayList();
