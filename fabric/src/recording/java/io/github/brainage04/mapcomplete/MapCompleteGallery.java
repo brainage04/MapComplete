@@ -17,7 +17,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 
 /**
- * Takes the three store pictures of MapComplete: an endless world, and the main island of the End,
+ * Takes the two store pictures of MapComplete: an endless world, and the main island of the End,
  * which can be received and captured as a whole.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
@@ -26,10 +26,8 @@ public final class MapCompleteGallery implements FabricClientGameTest {
     private static final GalleryView HILLTOP =
             new GalleryView(-10.5D, 120.0D, -290.5D, 131.6F, 12.0F);
 
-    private static final GalleryView ISLAND_SOUTH =
+    private static final GalleryView ISLAND =
             new GalleryView(-45.5D, 94.0D, 128.5D, -160.5F, 14.0F);
-    private static final GalleryView ISLAND_EAST =
-            new GalleryView(118.5D, 100.0D, 62.5D, 117.8F, 14.0F);
 
     private static final int MILESTONE_TIMEOUT_TICKS = 2400;
     private static final int REPLY_TICKS = 5;
@@ -52,21 +50,15 @@ public final class MapCompleteGallery implements FabricClientGameTest {
             ClientGameTestCommands.clearChat(context);
             session.capture("01-what-is-missing");
         }
-        final boolean received = session.wants("02-every-chunk-received");
-        final boolean captured = session.wants("03-safe-to-save");
-        if (received || captured) {
-            this.enterTheEnd(ISLAND_SOUTH);
-            this.awaitPhase(Completion.EnumPhase.EXPLORED);
-            if (received) {
-                session.capture("02-every-chunk-received");
-            }
-        }
-        if (captured) {
-            this.enterTheEnd(ISLAND_EAST);
+        if (session.wants("02-safe-to-save")) {
+            this.enterTheEnd(ISLAND);
             ClientGameTestCommands.clearChat(context);
             ClientGameTestCommands.runCommand(context, "wdl start end_island");
             this.awaitPhase(Completion.EnumPhase.CAPTURED);
-            session.capture("03-safe-to-save");
+            // The dragon's bar covers the display of World Downloader.
+            context.runOnClient(client -> client.gui.hud.getBossOverlay().reset());
+            context.waitTick();
+            session.capture("02-safe-to-save");
             ClientGameTestCommands.runCommand(context, "wdl stop");
         }
     }
