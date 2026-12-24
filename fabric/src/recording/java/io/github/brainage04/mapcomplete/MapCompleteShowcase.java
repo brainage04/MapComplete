@@ -73,7 +73,7 @@ public final class MapCompleteShowcase {
     private static final int READ_TICKS = 20;
 
     private static final int GUI_SCALE = 2;
-    private static final int SETTLED_TICKS = 15;
+    private static final int SETTLED_TICKS = 40;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
 
     private final ClientGameTestContext context;
