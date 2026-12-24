@@ -10,6 +10,7 @@ import io.github.brainage04.mapcomplete.mixin.IWdlAccessor;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.mixin.ChatComponentAccessor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.io.IOException;
@@ -18,6 +19,7 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
@@ -32,8 +34,11 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,6 +51,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.storage.LevelData;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class MapCompleteGameTest implements FabricClientGameTest {
@@ -202,6 +208,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 hud.contains("WDL: not installed, capture cannot be confirmed"),
                 "HUD WDL line: " + hud);
         context.takeScreenshot("mapcomplete-explored");
+        checkStatusAnswer(context);
         typeCommand(context, "mapcomplete config hud disable");
         check(hudText(context).isEmpty(), "the hud command hides the panel");
         typeCommand(context, "mapcomplete config hud toggle");
@@ -230,6 +237,10 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         typeCommand(context, "mapcomplete config gap 1");
         waitUntil(context, client -> MapComplete.gap() == 1, 100, () -> "gap 1 not set");
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
+        ClientGameTestCommands.awaitChat(
+                context,
+                "[MapComplete] Gap in Chunks: 1",
+                "[MapComplete] Map explored: 1 map chunk received.");
         check(
                 MapComplete.scan().mapChunks().equals(chunks(0, 0)),
                 "gap 1 map " + describe(context));
@@ -510,7 +521,9 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 ClientGameTestCommands.clearChat(context);
                 check(MapComplete.gap() == 3, "a broken file changed the gap: " + broken);
                 typeCommand(context, "mapcomplete config sounds disable");
-                ClientGameTestCommands.awaitChat(context, "This lasts until you close the game");
+                ClientGameTestCommands.awaitChat(
+                        context,
+                        "[MapComplete] Sounds: disabled\nThis lasts until you close the game");
                 ClientGameTestCommands.clearChat(context);
                 context.getInput().pressKey(InputConstants.KEY_BACKSLASH);
                 context.waitTicks(2);
@@ -523,17 +536,62 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
 
             Files.writeString(file, "{\"gap\": 4}");
             typeCommand(context, "mapcomplete config reload");
-            ClientGameTestCommands.awaitChat(context, "never_arrived_seconds: 8");
+            ClientGameTestCommands.awaitChat(
+                    context,
+                    "[MapComplete] Gap in Chunks: 4\nHUD: enabled\nSounds: enabled\nSeconds Until"
+                            + " Never Arrived: 8");
             check(MapComplete.gap() == 4, "reload reads the gap");
 
             Files.delete(file);
             typeCommand(context, "mapcomplete config reload");
-            ClientGameTestCommands.awaitChat(context, "gap: 3");
+            ClientGameTestCommands.awaitChat(context, "[MapComplete] Gap in Chunks: 3\n");
             check(Files.exists(file), "reload writes a missing file");
         } catch (IOException exception) {
             throw new AssertionError(exception);
         }
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
+    }
+
+    /** The answer in chat reads and looks like the panel, with the mod's name once. */
+    private static void checkStatusAnswer(final ClientGameTestContext context) {
+        final List<Component> panel = context.computeOnClient(client -> MapComplete.hud());
+        ClientGameTestCommands.clearChat(context);
+        typeCommand(context, "mapcomplete");
+        context.setScreen(() -> new ChatScreen("", false));
+        context.waitTicks(2);
+        context.takeScreenshot("mapcomplete-status-in-chat");
+        context.setScreen(() -> null);
+
+        final List<Component> messages =
+                context.computeOnClient(
+                        client ->
+                                ((ChatComponentAccessor) client.gui.hud.getChat())
+                                        .minecraftmodconventions$allMessages().stream()
+                                                .map(GuiMessage::content)
+                                                .toList());
+        check(messages.size() == 1, "one message answers: " + messages);
+        final Component answer = messages.getFirst();
+        final String expected =
+                panel.stream().map(Component::getString).collect(Collectors.joining("\n"));
+        check(
+                answer.getString().equals(expected.replace("MapComplete: e", "[MapComplete] E")),
+                "the answer reads like the panel: " + answer.getString());
+        for (final Component line : panel) {
+            final String text = line.getString();
+            final TextColor colour = colourOf(answer, text.substring("MapComplete: e".length()));
+            check(
+                    Objects.equals(colour, line.getStyle().getColor()),
+                    "the colour of the panel's line " + text + ": " + colour);
+        }
+    }
+
+    private static @Nullable TextColor colourOf(final Component message, final String text) {
+        return message.visit(
+                        (style, part) ->
+                                part.contains(text) ? Optional.of(style) : Optional.empty(),
+                        Style.EMPTY)
+                .orElseThrow(() -> new AssertionError("no part of the answer holds " + text))
+                .getColor();
     }
 
     private static void typeCommand(final ClientGameTestContext context, final String command) {

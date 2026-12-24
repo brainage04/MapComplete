@@ -30,31 +30,35 @@ public final class Completion {
 
         public String message(final MapScan scan, final int uncaptured) {
             final int mapChunks = scan.mapChunks().size();
+            final String received =
+                    "Map explored: "
+                            + (mapChunks == 1 ? "" : "all ")
+                            + count(mapChunks, "map chunk")
+                            + " received. ";
             return switch (this) {
                 case NEVER_ARRIVED_LEFT ->
                         "Map explored except "
-                                + scan.neverArrived().size()
-                                + " edge chunks that never arrived: walk toward them. Not complete"
-                                + " yet.";
+                                + count(scan.neverArrived().size(), "edge chunk")
+                                + " that never arrived: walk toward "
+                                + (scan.neverArrived().size() == 1 ? "it" : "them")
+                                + ". Not complete yet.";
                 case EXPLORED_UNCONFIRMED ->
-                        "Map explored: all "
-                                + mapChunks
-                                + " map chunks received. WDL capture not confirmed, save and"
-                                + " check.";
+                        received + "WDL capture not confirmed, save and check.";
                 case EXPLORED_NOT_DOWNLOADING ->
-                        "Map explored: all "
-                                + mapChunks
-                                + " map chunks received. WDL capture not confirmed: no WDL"
-                                + " download is running.";
+                        received + "WDL capture not confirmed: no WDL download is running.";
                 case EXPLORED_WAITING ->
-                        "Map explored: all "
-                                + mapChunks
-                                + " map chunks received. Waiting for WDL to capture "
-                                + uncaptured
-                                + " more.";
-                case CAPTURED -> "All " + mapChunks + " map chunks captured by WDL: safe to save.";
+                        received + "Waiting for WDL to capture " + uncaptured + " more.";
+                case CAPTURED ->
+                        (mapChunks == 1 ? "" : "All ")
+                                + count(mapChunks, "map chunk")
+                                + " captured by WDL: safe to save.";
             };
         }
+    }
+
+    /** {@code 1 block}, {@code 2 blocks}. */
+    public static String count(final int number, final String noun) {
+        return number + " " + noun + (number == 1 ? "" : "s");
     }
 
     private EnumPhase phase = EnumPhase.SEARCHING;

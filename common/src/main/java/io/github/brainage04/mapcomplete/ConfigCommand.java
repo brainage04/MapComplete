@@ -7,7 +7,9 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import net.minecraft.network.chat.Component;
 
 final class ConfigCommand {
     private static final String STATUS = "status";
@@ -18,18 +20,20 @@ final class ConfigCommand {
             "config/mapcomplete.json could not be read, so nothing changed. The log says why.";
 
     private final MapCompleteConfig config;
-    private final Consumer<String> reply;
+    private final Consumer<Component> reply;
     private final Runnable changed;
 
     ConfigCommand(
-            final MapCompleteConfig config, final Consumer<String> reply, final Runnable changed) {
+            final MapCompleteConfig config,
+            final Consumer<Component> reply,
+            final Runnable changed) {
         this.config = config;
         this.reply = reply;
         this.changed = changed;
     }
 
     <S> LiteralArgumentBuilder<S> build() {
-        return this.<S>shown("config", this::showAll)
+        return this.<S>shown("config", this::all)
                 .then(
                         this.number(
                                 "gap",
@@ -56,7 +60,7 @@ final class ConfigCommand {
             final int max,
             final ToIntFunction<MapCompleteConfig.Values> get,
             final BiConsumer<MapCompleteConfig.Values, Integer> set) {
-        final Runnable show = () -> this.show(key, get.applyAsInt(this.config.values()));
+        final Supplier<Component> show = () -> line(key, get.applyAsInt(this.config.values()));
         return this.<S>shown(key, show)
                 .then(
                         RequiredArgumentBuilder.<S, Integer>argument(
@@ -75,8 +79,8 @@ final class ConfigCommand {
             final String key,
             final Predicate<MapCompleteConfig.Values> get,
             final BiConsumer<MapCompleteConfig.Values, Boolean> set) {
-        final Runnable show =
-                () -> this.show(key, get.test(this.config.values()) ? "enabled" : "disabled");
+        final Supplier<Component> show =
+                () -> line(key, get.test(this.config.values()) ? "enabled" : "disabled");
         return this.<S>shown(key, show)
                 .then(this.set("enable", set, values -> true, show))
                 .then(this.set("disable", set, values -> false, show))
@@ -87,7 +91,7 @@ final class ConfigCommand {
             final String name,
             final BiConsumer<MapCompleteConfig.Values, Boolean> set,
             final Predicate<MapCompleteConfig.Values> value,
-            final Runnable show) {
+            final Supplier<Component> show) {
         return MapComplete.action(
                 name,
                 client -> {
@@ -96,38 +100,44 @@ final class ConfigCommand {
                 });
     }
 
-    private <S> LiteralArgumentBuilder<S> shown(final String name, final Runnable show) {
-        return MapComplete.<S>action(name, client -> show.run())
-                .then(MapComplete.action(STATUS, client -> show.run()));
+    private <S> LiteralArgumentBuilder<S> shown(final String name, final Supplier<Component> show) {
+        return MapComplete.<S>action(name, client -> this.reply.accept(show.get()))
+                .then(MapComplete.action(STATUS, client -> this.reply.accept(show.get())));
     }
 
-    private void show(final String key, final Object value) {
-        this.reply.accept(key + ": " + value);
+    private static Component line(final String key, final Object value) {
+        return Component.translatable("config." + MapComplete.MOD_ID + "." + key)
+                .append(": " + value);
     }
 
-    private void showAll() {
+    private Component all() {
         final MapCompleteConfig.Values values = this.config.values();
-        this.show("gap", values.gap);
-        this.show("hud", values.hud ? "enabled" : "disabled");
-        this.show("sounds", values.sounds ? "enabled" : "disabled");
-        this.show("never_arrived_seconds", values.neverArrivedSeconds);
+        return Component.empty()
+                .append(line("gap", values.gap))
+                .append("\n")
+                .append(line("hud", values.hud ? "enabled" : "disabled"))
+                .append("\n")
+                .append(line("sounds", values.sounds ? "enabled" : "disabled"))
+                .append("\n")
+                .append(line("never_arrived_seconds", values.neverArrivedSeconds));
     }
 
-    private int save(final Runnable show) {
+    private int save(final Supplier<Component> show) {
         this.changed.run();
-        show.run();
-        if (!this.config.save()) {
-            this.reply.accept(NOT_SAVED);
-        }
+        final Component shown = show.get();
+        this.reply.accept(
+                this.config.save()
+                        ? shown
+                        : Component.empty().append(shown).append("\n" + NOT_SAVED));
         return Command.SINGLE_SUCCESS;
     }
 
     private void reload() {
         if (this.config.reload()) {
             this.changed.run();
-            this.showAll();
+            this.reply.accept(this.all());
         } else {
-            this.reply.accept(UNREADABLE);
+            this.reply.accept(Component.literal(UNREADABLE));
         }
     }
 }

@@ -22,7 +22,7 @@ echo "$out"
 set -x
 test -x gradlew && test -f fabric/src/gametest/resources/fabric.mod.json && ~/.omp/agent/tools/bin/nomad-heavy --status
 ~/.omp/agent/tools/bin/nomad-heavy --mem 12G --checkout "$PWD" -- bash -euc 'xvfb-run -a ./gradlew --no-daemon --console=plain :fabric:runProductionClientGameTest' 2>&1 | tee "$out/client.log"
-for marker in 'joined the game' 'Map explored: all 3 map chunks received. WDL capture not confirmed' 'gap: 1' 'Map explored: all 1 map chunks received' 'gap: 3' 'Tracking reset: the map now starts at chunk' 'Map start set to chunk 0, 0' 'Stopping server' 'BUILD SUCCESSFUL'; do
+for marker in 'joined the game' 'Map explored: all 3 map chunks received. WDL capture not confirmed' 'Gap in Chunks: 1' 'Map explored: 1 map chunk received' 'Gap in Chunks: 3' 'Tracking reset: the map now starts at chunk' 'Map start set to chunk 0, 0' 'Stopping server' 'BUILD SUCCESSFUL'; do
   grep -F "$marker" "$out/client.log"
 done
 ) 2>&1 | tee "$out/run.log"
