@@ -2,6 +2,7 @@ package io.github.brainage04.mapcomplete;
 
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.serialization.JsonOps;
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
 import io.github.brainage04.mapcomplete.core.Completion;
@@ -15,6 +16,7 @@ import io.github.brainage04.minecraftmodconventions.mixin.ChatComponentAccessor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
@@ -45,6 +47,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -58,6 +61,15 @@ import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class MapCompleteGameTest implements FabricClientGameTest {
+    private static final int CHANGED_LEVELS = 40;
+    private static final double SAME_PICTURE = 0.02;
+    private static final double PANEL_PICTURE = 0.5;
+
+    /** GUI pixels below the middle that the panel's lines cover. */
+    private static final int PANEL_ROWS_FROM = 14;
+
+    private static final int PANEL_ROWS_TO = 38;
+
     private static final int GROUND_Y = 64;
     private static final int[][] MAP_ISLANDS = {{0, 0}, {4, 0}, {8, 4}};
     private static final int[] SEPARATE_ISLAND = {14, 4};
@@ -214,10 +226,11 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         check(
                 hud.contains("WDL: not installed, capture cannot be confirmed"),
                 "HUD WDL line: " + hud);
-        context.takeScreenshot("mapcomplete-explored");
+        final Path panel = context.takeScreenshot("mapcomplete-explored");
         checkStatusAnswer(context);
         typeCommand(context, "mapcomplete config hud disable");
         check(hudText(context).isEmpty(), "the hud command hides the panel");
+        checkPanelPlace(context, panel, context.takeScreenshot("mapcomplete-panel-hidden"));
         typeCommand(context, "mapcomplete config hud toggle");
         check(hudText(context).equals(hud), "the hud command shows the panel again");
 
@@ -667,6 +680,49 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                                             .collect(Collectors.toList()));
                     return text.toString();
                 });
+    }
+
+    /** The upper left corner is where other mods and the game's own debug text go. */
+    private static void checkPanelPlace(
+            final ClientGameTestContext context, final Path shown, final Path hidden) {
+        try (InputStream shownInput = Files.newInputStream(shown);
+                InputStream hiddenInput = Files.newInputStream(hidden);
+                NativeImage with = NativeImage.read(shownInput);
+                NativeImage without = NativeImage.read(hiddenInput)) {
+            final int middle = with.getHeight() / 2;
+            final int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+            check(
+                    changedShare(with, without, 0, middle) < SAME_PICTURE,
+                    "the panel leaves the upper half of the screen free");
+            check(
+                    changedShare(
+                                    with,
+                                    without,
+                                    middle + PANEL_ROWS_FROM * scale,
+                                    middle + PANEL_ROWS_TO * scale)
+                            > PANEL_PICTURE,
+                    "the panel is drawn just below the middle");
+        } catch (IOException failure) {
+            throw new AssertionError("Expected readable screenshots at " + shown, failure);
+        }
+    }
+
+    private static double changedShare(
+            final NativeImage first, final NativeImage second, final int top, final int bottom) {
+        final int width = first.getWidth() / 4;
+        int changed = 0;
+        for (int y = top; y < bottom; y++) {
+            for (int x = 0; x < width; x++) {
+                final int a = first.getPixel(x, y);
+                final int b = second.getPixel(x, y);
+                if (Math.abs(ARGB.red(a) - ARGB.red(b)) > CHANGED_LEVELS
+                        || Math.abs(ARGB.green(a) - ARGB.green(b)) > CHANGED_LEVELS
+                        || Math.abs(ARGB.blue(a) - ARGB.blue(b)) > CHANGED_LEVELS) {
+                    changed++;
+                }
+            }
+        }
+        return (double) changed / ((bottom - top) * width);
     }
 
     private static void checkKeyNames(final ClientGameTestContext context) {
