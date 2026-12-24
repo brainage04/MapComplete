@@ -34,10 +34,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -265,6 +267,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
         check(MapComplete.scan().mapChunks().equals(mapChunks()), "gap 3 map " + describe(context));
         checkConfigFile(context);
+        checkKeyNames(context);
 
         flyTo(context, server, new ChunkPos(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1]));
         context.getInput().pressKey(InputConstants.KEY_RBRACKET);
@@ -674,6 +677,22 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                                             .collect(Collectors.toList()));
                     return text.toString();
                 });
+    }
+
+    private static void checkKeyNames(final ClientGameTestContext context) {
+        for (final String name :
+                context.computeOnClient(
+                        client ->
+                                Stream.of(client.options.keyMappings)
+                                        .map(KeyMapping::getName)
+                                        .filter(key -> key.startsWith("key.mapcomplete."))
+                                        .map(I18n::get)
+                                        .toList())) {
+            check(
+                    Stream.of(name.split("[ -]"))
+                            .allMatch(word -> Character.isUpperCase(word.charAt(0))),
+                    "the game writes the names of keys with capitals: " + name);
+        }
     }
 
     private static void check(final boolean condition, final String description) {
