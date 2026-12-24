@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -32,11 +33,14 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -227,6 +231,10 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 MapComplete.scan().mapChunks().equals(mapChunks()),
                 "separate island stays out " + describe(context));
 
+        final List<Identifier> sounds = new CopyOnWriteArrayList<>();
+        final SoundEventListener listener =
+                (sound, event, range) -> sounds.add(sound.getIdentifier());
+        context.runOnClient(client -> client.getSoundManager().addListener(listener));
         typeCommand(context, "mapcomplete config gap 1");
         waitUntil(context, client -> MapComplete.gap() == 1, 100, () -> "gap 1 not set");
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
@@ -234,10 +242,18 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 MapComplete.scan().mapChunks().equals(chunks(0, 0)),
                 "gap 1 map " + describe(context));
         check(MapComplete.phase() == Completion.EnumPhase.EXPLORED, "gap 1 map is explored");
+        final Identifier milestone = SoundEvents.NOTE_BLOCK_BASS.value().location();
+        check(sounds.contains(milestone), "the explored milestone has a sound: " + sounds);
+        typeCommand(context, "mapcomplete config sounds disable");
+        ClientGameTestCommands.clearChat(context);
+        sounds.clear();
         typeCommand(context, "mapcomplete config gap 3");
         waitUntil(context, client -> MapComplete.gap() == 3, 100, () -> "gap 3 not set");
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
         check(MapComplete.scan().mapChunks().equals(mapChunks()), "gap 3 map " + describe(context));
+        ClientGameTestCommands.awaitChat(context, "Map explored: all 3 map chunks received.");
+        check(!sounds.contains(milestone), "a milestone sound played while sounds are off");
+        context.runOnClient(client -> client.getSoundManager().removeListener(listener));
         checkConfigFile(context);
 
         flyTo(context, server, new ChunkPos(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1]));
