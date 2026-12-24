@@ -56,7 +56,7 @@ If the waiting lobby is within *gap* empty chunks of the map, it is simply part 
 
 ## Panel, keys and commands
 
-The panel sits in the top-left corner (hidden with the rest of the HUD on F1):
+The panel sits at the left edge, just below the height of the crosshair (hidden with the rest of the HUD on F1):
 
 ```
 MapComplete: exploring

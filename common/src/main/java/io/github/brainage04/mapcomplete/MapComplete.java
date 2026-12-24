@@ -74,6 +74,12 @@ public final class MapComplete {
     private static final float WAITING_PITCH = 1.5F;
     private static final float UNCONFIRMED_PITCH = 0.6F;
     private static final int HUD_OFFSET = 4;
+
+    /**
+     * From the middle of the screen past the crosshair, which reaches 8 pixels down (Hud.java:447).
+     */
+    private static final int CROSSHAIR_CLEARANCE = 12;
+
     private static final int HUD_BACKGROUND = 0x90000000;
 
     private static final MapTracker TRACKER = new MapTracker(MapCompleteConfig.DEFAULT_GAP);
@@ -446,7 +452,7 @@ public final class MapComplete {
             width = Math.max(width, font.width(line));
         }
         final int x = HUD_OFFSET;
-        final int y = HUD_OFFSET;
+        final int y = graphics.guiHeight() / 2 + CROSSHAIR_CLEARANCE;
         final int lineHeight = font.lineHeight + 1;
         graphics.fill(
                 x - 2, y - 2, x + width + 2, y + lines.size() * lineHeight + 1, HUD_BACKGROUND);
