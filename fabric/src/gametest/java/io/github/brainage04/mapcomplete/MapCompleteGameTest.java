@@ -197,10 +197,9 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         if (ClientGameTestRecordingSession.isEnabled()) {
             return;
         }
-        UiChecks.forMod(MapComplete.MOD_ID)
-                .hud(
-                        "Panel, " + state,
-                        graphics -> MapComplete.renderHud(graphics, DeltaTracker.ONE))
+        // UiChecks replaces the report of an earlier run with the same name.
+        UiChecks.forMod(MapComplete.MOD_ID + "-" + state)
+                .hud("Panel", graphics -> MapComplete.renderHud(graphics, DeltaTracker.ONE))
                 .run(context);
     }
 
