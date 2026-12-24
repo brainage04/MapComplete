@@ -50,8 +50,8 @@ The panel's WDL line shows what WDL is doing: `not installed`, `records unreadab
 
 If the waiting lobby is within *gap* empty chunks of the map, it is simply part of the map and gets captured with it. If it is further away, the map you start in is just the lobby. Once the game has started and you are on the map, do one of:
 
-- press **Reset map tracking here** (`]`), which forgets every chunk and starts a new map at your chunk
-- press **Start map at looked-at chunk** (`[`), which keeps every chunk received so far and moves the start to the chunk of the block under your crosshair (up to 512 blocks away), or to your own chunk if you are not looking at a block
+- press **Reset Map Tracking Here** (`]`), which forgets every chunk and starts a new map at your chunk
+- press **Start Map At Looked-At Chunk** (`[`), which keeps every chunk received so far and moves the start to the chunk of the block under your crosshair (up to 512 blocks away), or to your own chunk if you are not looking at a block
 - run `/mapcomplete start <chunkX> <chunkZ>`.
 
 ## Panel, keys and commands
@@ -69,8 +69,8 @@ The arrow is relative to where you are looking (`↑` straight ahead), and the c
 
 | Key (default) | Action |
 |---|---|
-| `]` | Reset map tracking here |
-| `[` | Start map at looked-at chunk |
+| `]` | Reset Map Tracking Here |
+| `[` | Start Map At Looked-At Chunk |
 | `\` | Toggle the panel |
 
 Keys are rebindable under Options › Controls › Key Binds › MapComplete.

@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
+import io.github.brainage04.mapcomplete.core.ChunkDirection;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.ICaptureSource;
 import io.github.brainage04.mapcomplete.core.MapScan;
@@ -30,14 +31,15 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -71,12 +73,8 @@ public final class MapComplete {
             SharedConstants.MAX_RENDER_DISTANCE + CLIENT_CHUNK_MARGIN;
     private static final float WAITING_PITCH = 1.5F;
     private static final float UNCONFIRMED_PITCH = 0.6F;
-    private static final float DIRECTION_SECTOR_DEGREES = 45.0F;
-    private static final float HALF_TURN_DEGREES = 180.0F;
     private static final int HUD_OFFSET = 4;
     private static final int HUD_BACKGROUND = 0x90000000;
-    private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-    private static final String[] COMPASS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     private static final MapTracker TRACKER = new MapTracker(MapCompleteConfig.DEFAULT_GAP);
     private static final Completion COMPLETION = new Completion();
@@ -304,6 +302,19 @@ public final class MapComplete {
     }
 
     private static List<Component> panel(final Minecraft client) {
+        final List<Component> lines = statusLines(client);
+        if (!lines.isEmpty()) {
+            final Component state = lines.getFirst();
+            lines.set(
+                    0,
+                    Component.literal(MOD_NAME + ": " + state.getString())
+                            .withStyle(state.getStyle()));
+        }
+        return lines;
+    }
+
+    /** The state of the map in the first line and its details in the others. */
+    private static List<Component> statusLines(final Minecraft client) {
         final List<Component> lines = new ArrayList<>();
         final LocalPlayer player = client.player;
         if (player == null || trackedLevel == null) {
@@ -311,12 +322,12 @@ public final class MapComplete {
         }
         if (startPending) {
             lines.add(
-                    Component.literal("MapComplete: waiting for the world to load")
+                    Component.literal("waiting for the world to load")
                             .withStyle(ChatFormatting.GRAY));
             return lines;
         }
         final int mapChunks = scan.mapChunks().size();
-        lines.add(title());
+        lines.add(state());
         lines.add(
                 Component.literal(
                         "Map chunks: "
@@ -340,8 +351,11 @@ public final class MapComplete {
             lines.add(
                     Component.literal(
                                     "Never arrived: "
-                                            + scan.neverArrived().size()
-                                            + " edge chunks (walk toward them)")
+                                            + Completion.count(
+                                                    scan.neverArrived().size(), "edge chunk")
+                                            + (scan.neverArrived().size() == 1
+                                                    ? " (walk toward it)"
+                                                    : " (walk toward them)"))
                             .withStyle(ChatFormatting.YELLOW));
             if (scan.frontier().isEmpty()) {
                 MapScan.nearest(scan.neverArrived(), here.x(), here.z())
@@ -361,37 +375,35 @@ public final class MapComplete {
         return lines;
     }
 
-    private static Component title() {
+    private static Component state() {
         return switch (COMPLETION.phase()) {
-            case SEARCHING ->
-                    Component.literal("MapComplete: exploring").withStyle(ChatFormatting.YELLOW);
+            case SEARCHING -> Component.literal("exploring").withStyle(ChatFormatting.YELLOW);
             case NEVER_ARRIVED_LEFT ->
-                    Component.literal("MapComplete: not complete, edge chunks never arrived")
+                    Component.literal("not complete, edge chunks never arrived")
                             .withStyle(ChatFormatting.YELLOW);
             case EXPLORED ->
                     switch (captureSnapshot.kind()) {
                         case RECORDING, SAVING ->
-                                Component.literal("MapComplete: explored, waiting for WDL")
+                                Component.literal("explored, waiting for WDL")
                                         .withStyle(ChatFormatting.AQUA);
                         case IDLE ->
                                 Component.literal(
-                                                "MapComplete: explored, WDL capture not confirmed"
+                                                "explored, WDL capture not confirmed"
                                                         + " (no download running)")
                                         .withStyle(ChatFormatting.GOLD);
                         case ABSENT, UNREADABLE ->
-                                Component.literal(
-                                                "MapComplete: explored, WDL capture not confirmed")
+                                Component.literal("explored, WDL capture not confirmed")
                                         .withStyle(ChatFormatting.GOLD);
                     };
             case CAPTURED ->
-                    Component.literal("MapComplete: captured by WDL, safe to save")
+                    Component.literal("captured by WDL, safe to save")
                             .withStyle(ChatFormatting.GREEN);
         };
     }
 
     private static Component captureLine(final int mapChunks) {
         final int captured = mapChunks - COMPLETION.uncaptured().size();
-        final String counts = captured + "/" + mapChunks + " map chunks captured";
+        final String counts = Completion.capturedCount(captured, mapChunks);
         return switch (captureSnapshot.kind()) {
             case ABSENT ->
                     Component.literal("WDL: not installed, capture cannot be confirmed")
@@ -417,31 +429,8 @@ public final class MapComplete {
         final double dz =
                 SectionPos.sectionToBlockCoord(chunkZ, SectionPos.SECTION_HALF_SIZE)
                         - player.getZ();
-        final int distance = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
-        final float bearing = (float) (Math.atan2(-dx, dz) * Mth.RAD_TO_DEG);
-        final float relative = Mth.wrapDegrees(bearing - player.getYRot());
-        final String arrow =
-                ARROWS[
-                        Math.floorMod(
-                                Math.round(relative / DIRECTION_SECTOR_DEGREES), ARROWS.length)];
-        final String compass =
-                COMPASS[
-                        Math.floorMod(
-                                Math.round(
-                                        (bearing + HALF_TURN_DEGREES) / DIRECTION_SECTOR_DEGREES),
-                                COMPASS.length)];
         return Component.literal(
-                label
-                        + arrow
-                        + " "
-                        + distance
-                        + " blocks "
-                        + compass
-                        + " (chunk "
-                        + chunkX
-                        + ", "
-                        + chunkZ
-                        + ")");
+                label + ChunkDirection.text(dx, dz, player.getYRot(), chunkX, chunkZ));
     }
 
     public static void renderHud(
@@ -475,8 +464,10 @@ public final class MapComplete {
                 .hud
                 .getChat()
                 .addClientSystemMessage(
-                        Component.literal("[" + MOD_NAME + "] ")
-                                .withStyle(ChatFormatting.GRAY)
+                        Component.empty()
+                                .append(
+                                        Component.literal("[" + MOD_NAME + "] ")
+                                                .withStyle(ChatFormatting.GRAY))
                                 .append(text));
     }
 
@@ -494,7 +485,7 @@ public final class MapComplete {
                 .then(
                         new ConfigCommand(
                                         config,
-                                        text -> feedback(Minecraft.getInstance(), text),
+                                        text -> chat(Minecraft.getInstance(), text),
                                         MapComplete::applySettings)
                                 .build());
     }
@@ -543,13 +534,16 @@ public final class MapComplete {
     }
 
     private static void status(final Minecraft client) {
-        final List<Component> lines = panel(client);
+        final List<Component> lines = statusLines(client);
         if (lines.isEmpty()) {
             feedback(client, "Not in a world.");
             return;
         }
-        for (Component line : lines) {
-            chat(client, line);
-        }
+        final Component state = lines.getFirst();
+        lines.set(
+                0,
+                Component.literal(StringUtils.capitalize(state.getString()))
+                        .withStyle(state.getStyle()));
+        chat(client, ComponentUtils.formatList(lines, Component.literal("\n")));
     }
 }

@@ -1,5 +1,6 @@
 package io.github.brainage04.mapcomplete.core;
 
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.OptionalLong;
@@ -20,7 +21,8 @@ public record MapScan(LongSet mapChunks, LongSet frontier, LongSet neverArrived)
     public static OptionalLong nearest(final LongSet chunks, final int chunkX, final int chunkZ) {
         long best = 0;
         long bestDistance = Long.MAX_VALUE;
-        for (long key : chunks) {
+        for (final LongIterator keys = chunks.iterator(); keys.hasNext(); ) {
+            final long key = keys.nextLong();
             final long dx = ChunkPos.getX(key) - chunkX;
             final long dz = ChunkPos.getZ(key) - chunkZ;
             final long distance = dx * dx + dz * dz;

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
+import io.github.brainage04.mapcomplete.core.ChunkDirection;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.Completion.EnumAnnouncement;
 import io.github.brainage04.mapcomplete.core.Completion.EnumPhase;
@@ -127,6 +128,15 @@ class CompletionTest {
                 completion.update(explored(), recording(A, B)));
     }
 
+    /** The panel and the chat once said "1 map chunks" and "1 blocks". */
+    @Test
+    void oneIsNoPlural() {
+        assertEquals("↑ 1 block S (chunk 0, 0)", ChunkDirection.text(0.0, 1.0, 0.0F, 0, 0));
+        assertEquals("← 12 blocks E (chunk 1, 0)", ChunkDirection.text(12.0, 0.0, 0.0F, 1, 0));
+        assertEquals("1/1 map chunk captured", Completion.capturedCount(1, 1));
+        assertEquals("1/3 map chunks captured", Completion.capturedCount(1, 3));
+    }
+
     @Test
     void neverArrivedEdgeIsNeitherExploredNorCaptured() {
         final Completion completion = new Completion();
@@ -135,8 +145,7 @@ class CompletionTest {
         assertEquals(Optional.of(EnumAnnouncement.NEVER_ARRIVED_LEFT), announcement);
         assertEquals(EnumPhase.NEVER_ARRIVED_LEFT, completion.phase());
         final String message = announcement.orElseThrow().message(onlyNeverArrived(), 0);
-        assertTrue(message.contains("1 edge chunks that never arrived"), message);
-        assertTrue(message.contains("walk toward them"), message);
+        assertTrue(message.contains("1 edge chunk that never arrived: walk toward it"), message);
         for (int i = 0; i < 20; i++) {
             assertEquals(Optional.empty(), completion.update(onlyNeverArrived(), recording(A, B)));
             assertNotEquals(EnumPhase.CAPTURED, completion.phase());

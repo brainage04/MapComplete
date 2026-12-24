@@ -1,6 +1,10 @@
 {
+  "config.mapcomplete.gap": "Gap in Chunks",
+  "config.mapcomplete.hud": "HUD",
+  "config.mapcomplete.never_arrived_seconds": "Seconds Until Never Arrived",
+  "config.mapcomplete.sounds": "Sounds",
   "key.category.mapcomplete.main": "MapComplete",
-  "key.mapcomplete.reset": "Reset map tracking here",
-  "key.mapcomplete.pick_start": "Start map at looked-at chunk",
+  "key.mapcomplete.reset": "Reset Map Tracking Here",
+  "key.mapcomplete.pick_start": "Start Map At Looked-At Chunk",
   "key.mapcomplete.toggle_hud": "Toggle MapComplete HUD"
 }
