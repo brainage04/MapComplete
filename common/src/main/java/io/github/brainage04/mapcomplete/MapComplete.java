@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
+import io.github.brainage04.mapcomplete.core.ChunkDirection;
 import io.github.brainage04.mapcomplete.core.Completion;
 import io.github.brainage04.mapcomplete.core.ICaptureSource;
 import io.github.brainage04.mapcomplete.core.MapScan;
@@ -33,7 +34,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -73,12 +73,8 @@ public final class MapComplete {
             SharedConstants.MAX_RENDER_DISTANCE + CLIENT_CHUNK_MARGIN;
     private static final float WAITING_PITCH = 1.5F;
     private static final float UNCONFIRMED_PITCH = 0.6F;
-    private static final float DIRECTION_SECTOR_DEGREES = 45.0F;
-    private static final float HALF_TURN_DEGREES = 180.0F;
     private static final int HUD_OFFSET = 4;
     private static final int HUD_BACKGROUND = 0x90000000;
-    private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-    private static final String[] COMPASS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     private static final MapTracker TRACKER = new MapTracker(MapCompleteConfig.DEFAULT_GAP);
     private static final Completion COMPLETION = new Completion();
@@ -433,31 +429,8 @@ public final class MapComplete {
         final double dz =
                 SectionPos.sectionToBlockCoord(chunkZ, SectionPos.SECTION_HALF_SIZE)
                         - player.getZ();
-        final int distance = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
-        final float bearing = (float) (Math.atan2(-dx, dz) * Mth.RAD_TO_DEG);
-        final float relative = Mth.wrapDegrees(bearing - player.getYRot());
-        final String arrow =
-                ARROWS[
-                        Math.floorMod(
-                                Math.round(relative / DIRECTION_SECTOR_DEGREES), ARROWS.length)];
-        final String compass =
-                COMPASS[
-                        Math.floorMod(
-                                Math.round(
-                                        (bearing + HALF_TURN_DEGREES) / DIRECTION_SECTOR_DEGREES),
-                                COMPASS.length)];
         return Component.literal(
-                label
-                        + arrow
-                        + " "
-                        + Completion.count(distance, "block")
-                        + " "
-                        + compass
-                        + " (chunk "
-                        + chunkX
-                        + ", "
-                        + chunkZ
-                        + ")");
+                label + ChunkDirection.text(dx, dz, player.getYRot(), chunkX, chunkZ));
     }
 
     public static void renderHud(
