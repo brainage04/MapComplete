@@ -424,7 +424,7 @@ public final class MapComplete {
     static MutableComponent row(final Component name, final Component value) {
         return Component.empty()
                 .append(Component.empty().append(name).append(": ").withStyle(ChatFormatting.GRAY))
-                .append(value);
+                .append(Component.empty().append(value).withStyle(ChatFormatting.WHITE));
     }
 
     private static MutableComponent row(final String name, final Object value) {
@@ -432,7 +432,7 @@ public final class MapComplete {
     }
 
     static Component value(final Object value) {
-        return Component.literal(value.toString()).withStyle(ChatFormatting.WHITE);
+        return Component.literal(value.toString());
     }
 
     static Component onOff(final boolean on) {
