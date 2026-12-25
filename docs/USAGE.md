@@ -42,9 +42,9 @@ and the panel points at the nearest one. When such a chunk does arrive later it 
 3. Start the download in WDL. WDL forgets what it captured when a download starts, and it only captures chunks your client has loaded, so start it before you fly around.
 4. If you entered the world in a waiting lobby that is not part of the map, set the start chunk once you are on the map (press `]`, see below).
 5. Fly toward the arrow on the `Nearest Unknown` line until the panel says **explored**.
-6. Wait for **captured, safe to save**, then save or stop the download in WDL. If WDL has not captured some map chunks (for example because you explored before starting the download), the panel shows `Nearest Uncaptured` with an arrow: fly back there so WDL can capture them.
+6. Wait for **safe to save**, then save or stop the download in WDL. If WDL has not captured some map chunks (for example because you explored before starting the download), the panel shows `Nearest Uncaptured` with an arrow: fly back there so WDL can capture them.
 
-The panel's WDL line shows what WDL is doing: `not installed`, that its records are unreadable, that it is not downloading (WDL is installed but no download is running, so nothing counts as captured), `X/N map chunks captured` while downloading, or `saving`. MapComplete does not use WDL's `recaptureSeconds`. WDL captures a chunk the moment it takes the chunk's snapshot, which is what MapComplete reads.
+The panel's WDL line shows what WDL is doing: `not installed`, that its records are unreadable, that it is not downloading (WDL is installed but no download is running, so nothing counts as captured), `X/N chunks captured` while downloading, or `saving`. MapComplete does not use WDL's `recaptureSeconds`. WDL captures a chunk the moment it takes the chunk's snapshot, which is what MapComplete reads.
 
 ## Waiting lobbies and the start chunk
 
@@ -62,9 +62,9 @@ The panel sits in the top-left corner (hidden with the rest of the HUD on F1):
 MapComplete: exploring
 Map Chunks: 412   Gap: 3
 Unknown Frontier: 9
-Nearest Unknown: ↗ 48
-blocks NE (chunk 7, -3)
-WDL: 380/412 map chunks captured
+Nearest Unknown: ↗ 48 blocks NE
+(chunk 7, -3)
+WDL: 380/412 chunks captured
 ```
 
 The arrow is relative to where you are looking (`↑` straight ahead), and the compass point and chunk are absolute.

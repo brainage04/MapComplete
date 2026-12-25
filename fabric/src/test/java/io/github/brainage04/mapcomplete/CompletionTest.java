@@ -132,8 +132,8 @@ class CompletionTest {
     void oneIsNoPlural() {
         assertEquals("↑ 1 block S (chunk 0, 0)", ChunkDirection.text(0.0, 1.0, 0.0F, 0, 0));
         assertEquals("← 12 blocks E (chunk 1, 0)", ChunkDirection.text(12.0, 0.0, 0.0F, 1, 0));
-        assertEquals("1/1 map chunk captured", Completion.capturedCount(1, 1));
-        assertEquals("1/3 map chunks captured", Completion.capturedCount(1, 3));
+        assertEquals("1/1 chunk captured", Completion.capturedCount(1, 1));
+        assertEquals("1/3 chunks captured", Completion.capturedCount(1, 3));
         assertEquals(
                 "1 map chunk captured by WDL, safe to save.",
                 EnumAnnouncement.CAPTURED.message(

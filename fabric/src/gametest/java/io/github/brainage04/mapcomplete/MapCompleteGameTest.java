@@ -69,8 +69,8 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
     private static final int PANEL_RIGHT = 100;
     private static final int PANEL_BOTTOM = 22;
 
-    /** The panel may not reach further right, where a boss bar and WDL's display are. */
-    private static final int PANEL_MAX_RIGHT = 146;
+    /** The panel may not reach further right, where WDL's display is. */
+    private static final int PANEL_MAX_RIGHT = 182;
 
     private static final int GROUND_Y = 64;
     private static final int[][] MAP_ISLANDS = {{0, 0}, {4, 0}, {8, 4}};
@@ -311,7 +311,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                                 "MapComplete: explored, WDL capture not confirmed (no download running)"),
                 "HUD title: " + idleHud);
         check(
-                idleHud.contains("WDL is not downloading (0/3 map chunks captured)"),
+                idleHud.contains("WDL is not downloading (0/3 chunks captured)"),
                 "HUD WDL line: " + idleHud);
         context.takeScreenshot("mapcomplete-wdl-not-downloading");
 
@@ -368,9 +368,9 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 "captured announcement: " + captured);
         final List<String> capturedHud = hudText(context);
         check(
-                capturedHud.getFirst().equals("MapComplete: captured, safe to save"),
+                capturedHud.getFirst().equals("MapComplete: safe to save"),
                 "HUD title: " + capturedHud);
-        check(capturedHud.contains("WDL: 3/3 map chunks captured"), "HUD WDL line: " + capturedHud);
+        check(capturedHud.contains("WDL: 3/3 chunks captured"), "HUD WDL line: " + capturedHud);
         context.takeScreenshot("mapcomplete-wdl-captured");
 
         typeCommand(context, "wdl stop");

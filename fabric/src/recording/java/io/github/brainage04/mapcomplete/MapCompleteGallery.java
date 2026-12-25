@@ -63,9 +63,7 @@ public final class MapCompleteGallery implements FabricClientGameTest {
     }
 
     private void awaitPhase(final Completion.EnumPhase phase) {
-        this.gallery
-                .context()
-                .waitFor(_ -> MapComplete.phase() == phase, MILESTONE_TIMEOUT_TICKS);
+        this.gallery.context().waitFor(_ -> MapComplete.phase() == phase, MILESTONE_TIMEOUT_TICKS);
         this.gallery.context().waitTicks(REPLY_TICKS);
     }
 

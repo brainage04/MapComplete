@@ -77,8 +77,8 @@ public final class MapComplete {
     private static final float UNCONFIRMED_PITCH = 0.6F;
     private static final int HUD_OFFSET = 4;
 
-    /** Longer lines go on in the next row, clear of a boss bar and of WDL's display at the top. */
-    private static final int HUD_LINE_WIDTH = 140;
+    /** Longer lines go on in the next row, clear of WDL's display at the top. */
+    private static final int HUD_LINE_WIDTH = 176;
 
     private static final int HUD_BACKGROUND = 0x90000000;
 
@@ -396,8 +396,7 @@ public final class MapComplete {
                                 Component.literal("explored, WDL capture not confirmed");
                     };
             case CAPTURED ->
-                    Component.literal("captured, safe to save")
-                            .withStyle(ChatFormatting.GREEN);
+                    Component.literal("safe to save").withStyle(ChatFormatting.GREEN);
         };
     }
 

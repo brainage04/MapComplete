@@ -62,7 +62,7 @@ public final class Completion {
     }
 
     public static String capturedCount(final int captured, final int mapChunks) {
-        return captured + "/" + count(mapChunks, "map chunk") + " captured";
+        return captured + "/" + count(mapChunks, "chunk") + " captured";
     }
 
     private EnumPhase phase = EnumPhase.SEARCHING;
