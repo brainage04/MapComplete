@@ -4,8 +4,8 @@ productionGameTests {
 }
 
 clientGameTestRecorder {
-    // World Downloader's display shows how long the download runs.
-    realPace = true
+    // World Downloader's running clock is off in the film.
+    realPace = false
 }
 
 workspaceDependencies {

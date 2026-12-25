@@ -13,6 +13,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
 import io.github.brainage04.minecraftmodconventions.PerformanceOverlayPlacement;
 import io.github.brainage04.minecraftmodconventions.RecordingPerformance;
 import java.util.List;
+import java.lang.reflect.Field;
 import java.util.Properties;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -132,15 +133,14 @@ public final class MapCompleteShowcase {
         this.server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
-                    final Vec3 start = middleOf(FIRST_ISLAND);
                     player.getAbilities().flying = true;
                     player.onUpdateAbilities();
-                    player.teleportTo(
-                            player.level(), start.x, FLIGHT_Y, start.z, Set.of(), EAST, DOWN, true);
+                    placeOver(player, FIRST_ISLAND, EAST);
                 });
         this.waitUntil(client -> client.player.getAbilities().flying, "the player flies");
         ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
 
+        this.context.runOnClient(client -> hideDownloaderHud());
         this.togglePanel();
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -148,6 +148,7 @@ public final class MapCompleteShowcase {
                 "Fly over a map to receive all of it",
                 "Vanilla behavior (nothing shows which chunks are missing)",
                 () -> {
+                    this.allowFlight();
                     this.flyTo(SECOND_ISLAND);
                 });
 
@@ -160,6 +161,7 @@ public final class MapCompleteShowcase {
                 "The panel shows what is missing",
                 "Chunks received, chunks still unknown, and an arrow to the nearest one",
                 () -> {
+                    this.allowFlight();
                     this.togglePanel();
                     this.expect("MapComplete: exploring");
                     this.rest(READ_TICKS);
@@ -170,6 +172,8 @@ public final class MapCompleteShowcase {
                 "Every chunk received",
                 "A message and a sound tell you when nothing is missing",
                 () -> {
+                    this.allowNewStart("The flight goes on");
+                    this.allowFlight();
                     this.flyUntil(Completion.EnumPhase.EXPLORED);
                 });
 
@@ -180,6 +184,7 @@ public final class MapCompleteShowcase {
                 "With World Downloader",
                 "The panel counts the map chunks a running download has captured",
                 () -> {
+                    this.allowNewStart("The download starts at the far end of the map");
                     this.type("wdl start islands");
                     this.expect("MapComplete: explored, waiting for WDL");
                     this.expect("Nearest Uncaptured: ");
@@ -189,6 +194,7 @@ public final class MapCompleteShowcase {
                 "Fly to what the download has not captured",
                 "A message and a sound tell you when it is safe to save",
                 () -> {
+                    this.allowFlight();
                     this.flyUntil(Completion.EnumPhase.CAPTURED);
                 });
         ClientGameTestCommands.runCommand(this.context, "wdl stop");
@@ -201,9 +207,11 @@ public final class MapCompleteShowcase {
                 "Which islands belong to the map",
                 "/mapcomplete config gap sets how many empty chunks may lie between islands",
                 () -> {
+                    this.allowNewStart("The last island is in view from here");
                     this.expect("Map Chunks: 4 ");
                     this.type("mapcomplete config gap 4");
                     this.expect("Map Chunks: 5 ");
+                    this.settle();
                 });
         ClientGameTestCommands.runCommand(this.context, "mapcomplete config gap 3");
 
@@ -217,6 +225,7 @@ public final class MapCompleteShowcase {
                 "You start in a lobby away from the map",
                 "[ starts the map at the block you look at",
                 () -> {
+                    this.allowNewStart("The lobby is an island of its own");
                     this.expect("Map Chunks: 1 ");
                     this.press(InputConstants.KEY_LBRACKET);
                     this.expect("Map Chunks: 4 ");
@@ -262,6 +271,15 @@ public final class MapCompleteShowcase {
         ClientGameTestRecorder.showStep(this.context, id, title, subtitle);
         action.run();
         ClientGameTestStages.endStage(this.context, id);
+    }
+
+    private void allowFlight() {
+        ClientGameTestStages.allowWalk(
+                this.context, "Chunks arrive only while the player flies over the map");
+    }
+
+    private void allowNewStart(final String reason) {
+        ClientGameTestStages.allowNewStart(this.context, reason);
     }
 
     private void rest(final int ticks) {
@@ -343,14 +361,35 @@ public final class MapCompleteShowcase {
     private void travelTo(final int island, final float yaw) {
         ClientGameTestPlayerActions.lookLevel(this.context, middleOf(island));
         this.flyTo(island);
-        this.context.runOnClient(
-                client -> {
-                    client.player.setYRot(yaw);
-                    client.player.setXRot(DOWN);
-                });
         this.context.waitTicks(SETTLED_TICKS);
+        this.server.runOnServer(
+                minecraftServer -> placeOver(player(minecraftServer), island, yaw));
         ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
         this.settle();
+    }
+
+    private static void placeOver(final ServerPlayer player, final int island, final float yaw) {
+        final Vec3 middle = middleOf(island);
+        player.teleportTo(
+                player.level(), middle.x, FLIGHT_Y, middle.z, Set.of(), yaw, DOWN, true);
+    }
+
+    /** World Downloader draws its status line where the film has its stopwatch. */
+    private static void hideDownloaderHud() {
+        final Properties settings = new Properties();
+        settings.setProperty("showHud", "false");
+        try {
+            final Field current =
+                    Class.forName("world.thearchive.wdl.Wdl").getDeclaredField("currentConfig");
+            current.setAccessible(true);
+            current.set(
+                    null,
+                    Class.forName("world.thearchive.wdl.core.WdlConfig")
+                            .getMethod("parse", Properties.class)
+                            .invoke(null, settings));
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("World Downloader keeps its settings elsewhere", e);
+        }
     }
 
     private static Vec3 middleOf(final int island) {
