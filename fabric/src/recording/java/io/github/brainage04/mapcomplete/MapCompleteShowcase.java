@@ -76,6 +76,9 @@ public final class MapCompleteShowcase {
     private static final int GUI_SCALE = 2;
     private static final int SETTLED_TICKS = 40;
     private static final int HIDDEN_TICKS = 12;
+    private static final int ANSWER_READ_TICKS = 6;
+    private static final double FROM_MIDDLE = 12.0D;
+    private static final double BRAKE = 0.4D;
     private static final int ANSWER_TICKS = 2;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
 
@@ -149,7 +152,7 @@ public final class MapCompleteShowcase {
                 "Vanilla behavior (nothing shows which chunks are missing)",
                 () -> {
                     this.allowFlight();
-                    this.flyTo(SECOND_ISLAND);
+                    this.flyPast(SECOND_ISLAND);
                 });
 
         this.travelTo(FIRST_ISLAND, EAST);
@@ -165,7 +168,7 @@ public final class MapCompleteShowcase {
                     this.togglePanel();
                     this.expect("MapComplete: exploring");
                     this.rest(READ_TICKS);
-                    this.flyTo(SECOND_ISLAND);
+                    this.flyPast(SECOND_ISLAND);
                 });
         this.stage(
                 "map.explored",
@@ -211,7 +214,7 @@ public final class MapCompleteShowcase {
                     this.expect("Map Chunks: 4 ");
                     this.type("mapcomplete config gap 4");
                     this.expect("Map Chunks: 5 ");
-                    this.settle();
+                    this.rest(ANSWER_READ_TICKS);
                 });
         ClientGameTestCommands.runCommand(this.context, "mapcomplete config gap 3");
 
@@ -240,6 +243,7 @@ public final class MapCompleteShowcase {
                 () -> {
                     this.type("mapcomplete start %d 0".formatted(LAST_ISLAND));
                     this.expect("Map Chunks: 4 ");
+                    this.rest(ANSWER_READ_TICKS);
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -342,8 +346,26 @@ public final class MapCompleteShowcase {
                 "the player reaches the island in chunk " + island);
     }
 
+    /** Flies on until the next island is large enough in view for the next flight to show. */
+    private void flyPast(final int island) {
+        final double x = middleOf(island).x + FROM_MIDDLE;
+        this.fly(client -> client.player.getX() >= x, "the player passes chunk " + island);
+        this.brake();
+    }
+
     private void flyUntil(final Completion.EnumPhase phase) {
         this.fly(client -> MapComplete.phase() == phase, "the map is " + phase);
+        this.brake();
+    }
+
+    /** A player drifts on for seconds, too slowly to see over the void. */
+    private void brake() {
+        this.context.runOnClient(
+                client ->
+                        client.player.setDeltaMovement(
+                                client.player.getDeltaMovement().scale(BRAKE)));
+        this.context.waitTick();
+        this.context.runOnClient(client -> client.player.setDeltaMovement(Vec3.ZERO));
     }
 
     private void fly(final Predicate<Minecraft> arrived, final String expected) {
@@ -368,10 +390,11 @@ public final class MapCompleteShowcase {
         this.settle();
     }
 
+    /** In the air before an island, so that the player looks across it. */
     private static void placeOver(final ServerPlayer player, final int island, final float yaw) {
         final Vec3 middle = middleOf(island);
-        player.teleportTo(
-                player.level(), middle.x, FLIGHT_Y, middle.z, Set.of(), yaw, DOWN, true);
+        final double x = middle.x + (yaw == EAST ? -FROM_MIDDLE : FROM_MIDDLE);
+        player.teleportTo(player.level(), x, FLIGHT_Y, middle.z, Set.of(), yaw, DOWN, true);
     }
 
     /** World Downloader draws its status line where the film has its stopwatch. */
