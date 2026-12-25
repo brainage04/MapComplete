@@ -63,14 +63,14 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
     private static final double PANEL_PICTURE = 0.5;
 
     /** GUI pixels that the panel's first two lines cover. */
-    private static final int PANEL_LEFT = 2;
+    private static final int PANEL_LEFT = 5;
 
-    private static final int PANEL_TOP = 2;
+    private static final int PANEL_TOP = 5;
     private static final int PANEL_RIGHT = 100;
-    private static final int PANEL_BOTTOM = 22;
+    private static final int PANEL_BOTTOM = 25;
 
     /** The panel may not reach further right, where WDL's display is. */
-    private static final int PANEL_MAX_RIGHT = 182;
+    private static final int PANEL_MAX_RIGHT = 188;
 
     private static final int GROUND_Y = 64;
     private static final int[][] MAP_ISLANDS = {{0, 0}, {4, 0}, {8, 4}};
@@ -534,8 +534,8 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                             "{\"gap\": 4294967297}",
                             "{\"gap\": 1e10000}",
                             "{\"gap\": -1}",
-                            "{\"hud\": \"typo\"}",
-                            "{\"hud\": null}",
+                            "{\"sounds\": \"typo\"}",
+                            "{\"sounds\": null}",
                             "{gap: 1}",
                             "{\"gap\": 1, \"gab\": 2}")) {
                 Files.writeString(file, broken);

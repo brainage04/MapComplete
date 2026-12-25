@@ -29,3 +29,17 @@ type="required"
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="CLIENT"
+
+[[dependencies.mapcomplete]]
+modId="cloth_config"
+type="required"
+versionRange="[${cloth_config_version},)"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.mapcomplete]]
+modId="hudrendererlib"
+type="required"
+versionRange="[${hudrendererlib_version},3.0.0)"
+ordering="AFTER"
+side="CLIENT"

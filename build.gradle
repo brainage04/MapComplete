@@ -20,5 +20,9 @@ subprojects {
 			}
 			filter { includeGroup 'maven.modrinth' }
 		}
+		exclusiveContent {
+			forRepository { maven { url = 'https://maven.shedaniel.me/' } }
+			filter { includeGroup 'me.shedaniel.cloth' }
+		}
 	}
 }

@@ -92,7 +92,6 @@ public final class MapCompleteConfig {
         }
         final Values values = new Values();
         values.gap = number(object, "gap", values.gap, MAX_GAP);
-        values.hud = bool(object, "hud", values.hud);
         values.sounds = bool(object, "sounds", values.sounds);
         values.neverArrivedSeconds =
                 number(
@@ -132,7 +131,6 @@ public final class MapCompleteConfig {
 
     public static final class Values {
         int gap = DEFAULT_GAP;
-        boolean hud = true;
         boolean sounds = true;
         int neverArrivedSeconds = DEFAULT_NEVER_ARRIVED_SECONDS;
     }

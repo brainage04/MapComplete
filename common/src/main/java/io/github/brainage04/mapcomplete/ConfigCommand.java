@@ -5,8 +5,9 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import net.minecraft.ChatFormatting;
@@ -42,12 +43,13 @@ final class ConfigCommand {
                                 MapCompleteConfig.MAX_GAP,
                                 values -> values.gap,
                                 (values, gap) -> values.gap = gap))
-                .then(this.toggle("hud", values -> values.hud, (values, on) -> values.hud = on))
+                .then(this.toggle("hud", MapPanel::isShown, MapPanel::show, () -> true))
                 .then(
                         this.toggle(
                                 "sounds",
-                                values -> values.sounds,
-                                (values, on) -> values.sounds = on))
+                                () -> this.config.values().sounds,
+                                on -> this.config.values().sounds = on,
+                                this.config::save))
                 .then(
                         this.number(
                                 "never_arrived_seconds",
@@ -74,33 +76,28 @@ final class ConfigCommand {
                                                     this.config.values(),
                                                     IntegerArgumentType.getInteger(
                                                             context, "value"));
-                                            return this.save(key, value);
+                                            return this.changed(key, value, this.config.save());
                                         }));
     }
 
     private <S> LiteralArgumentBuilder<S> toggle(
             final String key,
-            final Predicate<MapCompleteConfig.Values> get,
-            final BiConsumer<MapCompleteConfig.Values, Boolean> set) {
-        final Supplier<Component> shown = () -> MapComplete.onOff(get.test(this.config.values()));
+            final BooleanSupplier get,
+            final Consumer<Boolean> set,
+            final BooleanSupplier save) {
+        final Supplier<Component> shown = () -> MapComplete.onOff(get.getAsBoolean());
+        final BiFunction<String, BooleanSupplier, LiteralArgumentBuilder<S>> action =
+                (name, value) ->
+                        MapComplete.action(
+                                name,
+                                client -> {
+                                    set.accept(value.getAsBoolean());
+                                    this.changed(key, shown, save.getAsBoolean());
+                                });
         return this.<S>shown(key, () -> line(key, shown.get()))
-                .then(this.set("enable", key, set, values -> true, shown))
-                .then(this.set("disable", key, set, values -> false, shown))
-                .then(this.set("toggle", key, set, get.negate(), shown));
-    }
-
-    private <S> LiteralArgumentBuilder<S> set(
-            final String name,
-            final String key,
-            final BiConsumer<MapCompleteConfig.Values, Boolean> set,
-            final Predicate<MapCompleteConfig.Values> value,
-            final Supplier<Component> shown) {
-        return MapComplete.action(
-                name,
-                client -> {
-                    set.accept(this.config.values(), value.test(this.config.values()));
-                    this.save(key, shown);
-                });
+                .then(action.apply("enable", () -> true))
+                .then(action.apply("disable", () -> false))
+                .then(action.apply("toggle", () -> !get.getAsBoolean()));
     }
 
     private <S> LiteralArgumentBuilder<S> shown(final String name, final Supplier<Component> show) {
@@ -121,7 +118,7 @@ final class ConfigCommand {
         return Component.empty()
                 .append(line("gap", MapComplete.value(values.gap)))
                 .append("\n")
-                .append(line("hud", MapComplete.onOff(values.hud)))
+                .append(line("hud", MapComplete.onOff(MapPanel.isShown())))
                 .append("\n")
                 .append(line("sounds", MapComplete.onOff(values.sounds)))
                 .append("\n")
@@ -131,7 +128,8 @@ final class ConfigCommand {
                                 MapComplete.value(values.neverArrivedSeconds)));
     }
 
-    private int save(final String key, final Supplier<Component> value) {
+    private int changed(
+            final String key, final Supplier<Component> value, final boolean saved) {
         this.changed.run();
         final MutableComponent answer =
                 name(key)
@@ -139,7 +137,7 @@ final class ConfigCommand {
                         .append(value.get())
                         .append(".")
                         .withStyle(ChatFormatting.GREEN);
-        if (this.config.save()) {
+        if (saved) {
             this.reply.accept(answer);
         } else {
             this.reply.accept(

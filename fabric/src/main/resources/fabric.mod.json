@@ -23,7 +23,9 @@
 		"fabricloader": ">=0.19.5",
 		"minecraft": "~${minecraft_version}",
 		"java": ">=${java_version}",
-		"fabric-api": "*"
+		"fabric-api": "*",
+		"cloth-config": ">=${cloth_config_version}",
+		"hudrendererlib": ">=${hudrendererlib_version} <3.0.0"
 	},
 	"suggests": {
 		"wdl": "*"

@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import io.github.brainage04.hudrendererlib.util.TextList;
 import io.github.brainage04.mapcomplete.core.CaptureSnapshot;
 import io.github.brainage04.mapcomplete.core.ChunkDirection;
 import io.github.brainage04.mapcomplete.core.Completion;
@@ -15,16 +16,12 @@ import io.github.brainage04.mapcomplete.core.MapTracker;
 import io.github.brainage04.mapcomplete.core.WdlCaptureSource;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -35,7 +32,6 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -75,12 +71,6 @@ public final class MapComplete {
             SharedConstants.MAX_RENDER_DISTANCE + CLIENT_CHUNK_MARGIN;
     private static final float WAITING_PITCH = 1.5F;
     private static final float UNCONFIRMED_PITCH = 0.6F;
-    private static final int HUD_OFFSET = 4;
-
-    /** Longer lines go on in the next row, clear of WDL's display at the top. */
-    private static final int HUD_LINE_WIDTH = 176;
-
-    private static final int HUD_BACKGROUND = 0x90000000;
 
     private static final MapTracker TRACKER = new MapTracker(MapCompleteConfig.DEFAULT_GAP);
     private static final Completion COMPLETION = new Completion();
@@ -93,8 +83,7 @@ public final class MapComplete {
     private static MapScan scan = MapScan.NONE;
     private static CaptureSnapshot captureSnapshot = CaptureSnapshot.ABSENT;
     private static String lastAnnouncement = "";
-    private static List<Component> hud = List.of();
-    private static List<FormattedCharSequence> hudRows = List.of();
+    private static TextList hud = new TextList();
 
     private MapComplete() {}
 
@@ -106,6 +95,7 @@ public final class MapComplete {
     public static void initialize(final Path configDirectory, final boolean downloaderInstalled) {
         config = new MapCompleteConfig(configDirectory.resolve(MOD_ID + ".json"));
         applySettings();
+        MapPanel.register();
         if (downloaderInstalled) {
             capture = WdlCaptureSource.installed();
         }
@@ -122,11 +112,7 @@ public final class MapComplete {
             toggleHud(client);
         }
         track(client);
-        hud = config.values().hud && !client.gui.hud.isHidden() ? panel(client) : List.of();
-        hudRows =
-                hud.stream()
-                        .flatMap(line -> client.font.split(line, HUD_LINE_WIDTH).stream())
-                        .toList();
+        hud = MapPanel.isShown() ? panel(client) : new TextList();
     }
 
     private static void track(final Minecraft client) {
@@ -269,10 +255,8 @@ public final class MapComplete {
     }
 
     private static void toggleHud(final Minecraft client) {
-        final MapCompleteConfig.Values values = config.values();
-        values.hud = !values.hud;
-        config.save();
-        done(client, "HUD " + (values.hud ? "shown" : "hidden") + ".");
+        MapPanel.show(!MapPanel.isShown());
+        done(client, "HUD " + (MapPanel.isShown() ? "shown" : "hidden") + ".");
     }
 
     public static MapScan scan() {
@@ -308,12 +292,12 @@ public final class MapComplete {
     }
 
     /** The lines on screen, renewed every tick. Empty while the panel is hidden. */
-    public static List<Component> hud() {
+    public static TextList hud() {
         return hud;
     }
 
-    private static List<Component> panel(final Minecraft client) {
-        final List<Component> lines = statusLines(client);
+    private static TextList panel(final Minecraft client) {
+        final TextList lines = statusLines(client);
         if (!lines.isEmpty()) {
             final Component state = lines.getFirst();
             lines.set(
@@ -325,8 +309,8 @@ public final class MapComplete {
     }
 
     /** The state of the map in the first line and its details in the others. */
-    private static List<Component> statusLines(final Minecraft client) {
-        final List<Component> lines = new ArrayList<>();
+    private static TextList statusLines(final Minecraft client) {
+        final TextList lines = new TextList();
         final LocalPlayer player = client.player;
         if (player == null || trackedLevel == null) {
             return lines;
@@ -446,28 +430,6 @@ public final class MapComplete {
         return on
                 ? Component.literal("On").withStyle(ChatFormatting.GREEN)
                 : Component.literal("Off").withStyle(ChatFormatting.RED);
-    }
-
-    public static void renderHud(
-            final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
-        final Minecraft client = Minecraft.getInstance();
-        final List<FormattedCharSequence> rows = hudRows;
-        if (rows.isEmpty()) {
-            return;
-        }
-        final Font font = client.font;
-        int width = 0;
-        for (final FormattedCharSequence row : rows) {
-            width = Math.max(width, font.width(row));
-        }
-        final int x = HUD_OFFSET;
-        final int y = HUD_OFFSET;
-        final int lineHeight = font.lineHeight + 1;
-        graphics.fill(
-                x - 2, y - 2, x + width + 2, y + rows.size() * lineHeight + 1, HUD_BACKGROUND);
-        for (int i = 0; i < rows.size(); i++) {
-            graphics.text(font, rows.get(i), x, y + i * lineHeight, 0xFFFFFFFF, true);
-        }
     }
 
     private static void done(final Minecraft client, final String text) {

@@ -56,7 +56,7 @@ If the waiting lobby is within *gap* empty chunks of the map, it is simply part 
 
 ## Panel, keys and commands
 
-The panel sits in the top-left corner (hidden with the rest of the HUD on F1):
+The panel starts in the top-left corner and hides with the rest of the HUD on F1. `/hudelementeditor` moves it, and `/mapcompleteconfig` changes how it looks:
 
 ```
 MapComplete: exploring
@@ -90,3 +90,5 @@ Keys are rebindable under Options › Controls › Key Binds › MapComplete.
 | `/mapcomplete config sounds toggle` | Turn the milestone sounds on or off |
 | `/mapcomplete config never_arrived_seconds <0-600>` | Set when a missing chunk counts as never arrived |
 | `/mapcomplete config reload` | Read `config/mapcomplete.json` again |
+| `/mapcompleteconfig` | Open the settings of the panel |
+| `/hudelementeditor` | Move the panel |

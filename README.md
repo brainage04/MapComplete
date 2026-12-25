@@ -11,13 +11,15 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 - **Capture hints**: without WDL, or while no download runs, the explored message says that capture is not confirmed, and while a download runs the panel points at the nearest chunk WDL has not captured
 - **Never-arrived hint**: a frontier chunk the server has not sent although you stood within 2 chunks of it for a few seconds is listed as never arrived, and the map is not explored while any are left
 - **Start chunk control**: a key, a key at the looked-at chunk and a command move the start chunk, for worlds that begin in a waiting lobby away from the map
-- **Panel**: a top-left HUD panel shows the map chunk count, the unknown frontier, the gap, the nearest unknown chunk and the WDL state
+- **Panel**: a HUD panel in the top-left corner shows the map chunk count, the unknown frontier, the gap, the nearest unknown chunk and the WDL state, and can be moved with `/hudelementeditor`
 
 ## Requirements
 
 - Minecraft 26.3
 - Java 25+
 - [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
+- [HudRendererLib](https://github.com/brainage04/HudRendererLib) 2.1.0+ ([download the latest release](https://github.com/brainage04/HudRendererLib/releases/latest))
+- [Cloth Config](https://modrinth.com/mod/cloth-config) 26.3.159+ ([download the latest release](https://modrinth.com/mod/cloth-config/versions))
 
 ## Commands/Keybinds
 
@@ -35,10 +37,14 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 - `/mapcomplete config sounds enable | disable | toggle` - plays a sound for each milestone (default: enabled)
 - `/mapcomplete config never_arrived_seconds <0-600>` - the seconds next to a missing chunk before it is listed as never arrived, and 0 turns the hint off (default: 8)
 - `/mapcomplete config reload` - reads the config file again
+- `/mapcompleteconfig` - opens the settings of the panel: its place, colours, width and text style
+- `/hudelementeditor` - moves the panel, a command of HudRendererLib
 
 ## Config
 
 Settings are stored in `config/mapcomplete.json`, which is created on first start. Each key is the name in its command, such as `gap`. A file that cannot be read or has an unknown key stays untouched, and the current settings stay, or the defaults at startup.
+
+The place, the look and the on/off switch of the panel are in `config/mapcomplete_panel.json`. Move the panel with `/hudelementeditor`, or change it on the screen that `/mapcompleteconfig` opens.
 
 ## Compatibility
 

@@ -5,9 +5,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.resources.Identifier;
 
 public final class MapCompleteFabric implements ClientModInitializer {
     @Override
@@ -17,9 +15,6 @@ public final class MapCompleteFabric implements ClientModInitializer {
                 loader.getConfigDir(), loader.isModLoaded(MapComplete.DOWNLOADER_ID));
         MapComplete.KEYS.forEach(KeyMappingHelper::registerKeyMapping);
         ClientTickEvents.END_CLIENT_TICK.register(MapComplete::tick);
-        HudElementRegistry.addLast(
-                Identifier.fromNamespaceAndPath(MapComplete.MOD_ID, "status"),
-                MapComplete::renderHud);
         ClientCommandRegistrationCallback.EVENT.register(
                 (dispatcher, registryAccess) -> dispatcher.register(MapComplete.command()));
     }

@@ -3,7 +3,18 @@ productionGameTests {
     clientJvmArgs.add("-Xmx3g")
 }
 
+workspaceDependencies {
+    siblingMaven('HudRendererLib') {
+        coordinate.set("io.github.brainage04:hudrendererlib:${rootProject.hudrendererlib_version}")
+        siblingDirectory.set(rootProject.layout.projectDirectory.dir('../HudRendererLib'))
+    }
+}
+
 dependencies {
+    implementation("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") { exclude(group: 'net.fabricmc.fabric-api') }
+    productionRuntimeMods("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") { exclude(group: 'net.fabricmc.fabric-api') }
+    implementation "io.github.brainage04:hudrendererlib:${project.hudrendererlib_version}"
+    productionRuntimeMods "io.github.brainage04:hudrendererlib:${project.hudrendererlib_version}"
     testImplementation "maven.modrinth:wdl:${rootProject.wdl_version}"
     gametestCompileOnly "maven.modrinth:wdl:${rootProject.wdl_version}"
 }
