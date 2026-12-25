@@ -238,7 +238,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
         ClientGameTestCommands.awaitChat(
                 context,
-                "[MapComplete] Gap in Chunks: 1",
+                "[MapComplete] Gap in Chunks is now 1.",
                 "[MapComplete] Map explored, 1 map chunk received.");
         check(
                 MapComplete.scan().mapChunks().equals(chunks(0, 0)),
@@ -341,7 +341,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         }
         final String captured = MapComplete.lastAnnouncement();
         check(
-                captured.equals("All 3 map chunks captured by WDL: safe to save."),
+                captured.equals("All 3 map chunks captured by WDL, safe to save."),
                 "captured announcement: " + captured);
         final List<String> capturedHud = hudText(context);
         check(
@@ -522,7 +522,8 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 check(MapComplete.gap() == 3, "a broken file changed the gap: " + broken);
                 typeCommand(context, "mapcomplete config sounds disable");
                 ClientGameTestCommands.awaitChat(
-                        context, "[MapComplete] Sounds: Off\nThis lasts until you close the game");
+                        context,
+                        "[MapComplete] Sounds is now Off.\nThis lasts until you close the game");
                 ClientGameTestCommands.clearChat(context);
                 context.getInput().pressKey(InputConstants.KEY_BACKSLASH);
                 context.waitTicks(2);
@@ -595,7 +596,6 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 "the answer has the colours of the panel: " + coloured(answer));
     }
 
-    /** Each part of a message after the name of its colour. */
     private static String coloured(final Component message) {
         final StringBuilder parts = new StringBuilder();
         message.visit(

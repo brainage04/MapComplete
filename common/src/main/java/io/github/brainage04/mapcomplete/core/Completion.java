@@ -51,7 +51,7 @@ public final class Completion {
                 case CAPTURED ->
                         (mapChunks == 1 ? "" : "All ")
                                 + count(mapChunks, "map chunk")
-                                + " captured by WDL: safe to save.";
+                                + " captured by WDL, safe to save.";
             };
         }
     }

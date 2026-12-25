@@ -87,8 +87,6 @@ public final class MapComplete {
     private static boolean startPending;
     private static MapScan scan = MapScan.NONE;
     private static CaptureSnapshot captureSnapshot = CaptureSnapshot.ABSENT;
-    static final String ON = "On";
-    static final String OFF = "Off";
     private static String lastAnnouncement = "";
     private static List<Component> hud = List.of();
 
@@ -231,9 +229,9 @@ public final class MapComplete {
         final ChunkPos here = client.player.chunkPosition();
         TRACKER.setStart(here.x(), here.z());
         startPending = false;
-        feedback(
+        done(
                 client,
-                "Tracking reset: the map now starts at chunk " + here.x() + ", " + here.z() + ".");
+                "Tracking reset, the map now starts at chunk " + here.x() + ", " + here.z() + ".");
     }
 
     private static void pickStart(final Minecraft client) {
@@ -257,14 +255,14 @@ public final class MapComplete {
         startPending = false;
         COMPLETION.reset();
         scan = TRACKER.scan();
-        feedback(client, "Map start set to chunk " + chunkX + ", " + chunkZ + " (" + reason + ").");
+        done(client, "Map start set to chunk " + chunkX + ", " + chunkZ + " (" + reason + ").");
     }
 
     private static void toggleHud(final Minecraft client) {
         final MapCompleteConfig.Values values = config.values();
         values.hud = !values.hud;
         config.save();
-        feedback(client, "HUD " + (values.hud ? "shown" : "hidden") + ".");
+        done(client, "HUD " + (values.hud ? "shown" : "hidden") + ".");
     }
 
     public static MapScan scan() {
@@ -423,19 +421,24 @@ public final class MapComplete {
         return row(label, ChunkDirection.text(dx, dz, player.getYRot(), chunkX, chunkZ));
     }
 
-    /** A grey name with its value in white, and On green and Off red. */
-    static MutableComponent row(final Component name, final Object value) {
-        final ChatFormatting colour =
-                value.equals(ON)
-                        ? ChatFormatting.GREEN
-                        : value.equals(OFF) ? ChatFormatting.RED : ChatFormatting.WHITE;
+    static MutableComponent row(final Component name, final Component value) {
         return Component.empty()
                 .append(Component.empty().append(name).append(": ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(value.toString()).withStyle(colour));
+                .append(value);
     }
 
     private static MutableComponent row(final String name, final Object value) {
-        return row(Component.literal(name), value);
+        return row(Component.literal(name), value(value));
+    }
+
+    static Component value(final Object value) {
+        return Component.literal(value.toString()).withStyle(ChatFormatting.WHITE);
+    }
+
+    static Component onOff(final boolean on) {
+        return on
+                ? Component.literal("On").withStyle(ChatFormatting.GREEN)
+                : Component.literal("Off").withStyle(ChatFormatting.RED);
     }
 
     public static void renderHud(
@@ -460,8 +463,8 @@ public final class MapComplete {
         }
     }
 
-    private static void feedback(final Minecraft client, final String text) {
-        chat(client, Component.literal(text));
+    private static void done(final Minecraft client, final String text) {
+        chat(client, Component.literal(text).withStyle(ChatFormatting.GREEN));
     }
 
     private static void chat(final Minecraft client, final Component text) {
@@ -541,7 +544,7 @@ public final class MapComplete {
     private static void status(final Minecraft client) {
         final List<Component> lines = statusLines(client);
         if (lines.isEmpty()) {
-            feedback(client, "Not in a world.");
+            chat(client, Component.literal("Not in a world.").withStyle(ChatFormatting.RED));
             return;
         }
         final Component state = lines.getFirst();

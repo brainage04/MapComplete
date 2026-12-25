@@ -105,7 +105,7 @@ class CompletionTest {
                 announcement
                         .orElseThrow()
                         .message(explored(), 2)
-                        .contains("WDL capture not confirmed: no WDL download is running"));
+                        .contains("WDL capture not confirmed, no WDL download is running"));
         for (int i = 0; i < 20; i++) {
             completion.update(explored(), idle);
         }
@@ -135,7 +135,7 @@ class CompletionTest {
         assertEquals("1/1 map chunk captured", Completion.capturedCount(1, 1));
         assertEquals("1/3 map chunks captured", Completion.capturedCount(1, 3));
         assertEquals(
-                "1 map chunk captured by WDL: safe to save.",
+                "1 map chunk captured by WDL, safe to save.",
                 EnumAnnouncement.CAPTURED.message(
                         new MapScan(set(A), LongSets.EMPTY_SET, LongSets.EMPTY_SET), 0));
     }
