@@ -15,6 +15,7 @@ import io.github.brainage04.minecraftmodconventions.RecordingPerformance;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
@@ -95,6 +96,29 @@ public final class MapCompleteShowcase {
     }
 
     public static void film(final ClientGameTestContext context) {
+        final Path downloader = FabricLoader.getInstance().getConfigDir().resolve("wdl.properties");
+        try {
+            final byte[] before = Files.exists(downloader) ? Files.readAllBytes(downloader) : null;
+            try {
+                // World Downloader draws its status line where the film has its stopwatch. It
+                // reads its settings again at the start of each download.
+                Files.writeString(downloader, "showHud=false\n");
+                record(context);
+            } finally {
+                if (before == null) {
+                    Files.deleteIfExists(downloader);
+                } else {
+                    Files.write(downloader, before);
+                }
+                // The mod saves this choice, and the film ends without the panel.
+                context.runOnClient(client -> MapPanel.show(true));
+            }
+        } catch (final IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
+    private static void record(final ClientGameTestContext context) {
         final Properties properties = ClientGameTestServers.flatServerProperties();
         properties.setProperty("view-distance", Integer.toString(VIEW_CHUNKS));
         properties.setProperty("gamemode", "creative");
@@ -123,7 +147,7 @@ public final class MapCompleteShowcase {
         ClientGameTestStages.allowSettingForTake(
                 this.context, "renderDistance", "Every island, and no chunk that arrives late");
         ClientGameTestStages.allowSettingForTake(
-                this.context, "guiScale", "Fit both mods' panels beside the caption");
+                this.context, "guiScale", "Fit the panel beside the caption");
         ClientGameTestStages.allowArrivingChunks(
                 this.context, "The mod counts the chunks that arrive while the player flies");
         // The mod's own panel takes the corner where the recorder puts its numbers.
@@ -146,7 +170,6 @@ public final class MapCompleteShowcase {
         this.waitUntil(client -> client.player.getAbilities().flying, "the player flies");
         ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
 
-        hideDownloaderHud();
         this.togglePanel();
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -272,8 +295,6 @@ public final class MapCompleteShowcase {
                     this.type("mapcomplete");
                     ClientGameTestCommands.awaitChat(this.context, "Map Chunks: 1 ");
                 });
-        // The mod saves this choice, and the next run in this folder would start without the panel.
-        this.togglePanel();
     }
 
     private void stage(
@@ -370,7 +391,7 @@ public final class MapCompleteShowcase {
         this.brake();
     }
 
-    /** A player drifts on for seconds, too slowly to see over the void. */
+    /** Without this the player drifts on for seconds. */
     private void brake() {
         this.context.runOnClient(client -> client.player.setDeltaMovement(Vec3.ZERO));
     }
@@ -391,8 +412,7 @@ public final class MapCompleteShowcase {
         ClientGameTestPlayerActions.lookLevel(this.context, middleOf(island));
         this.flyTo(island);
         this.context.waitTicks(SETTLED_TICKS);
-        this.server.runOnServer(
-                minecraftServer -> placeOver(player(minecraftServer), island, yaw));
+        this.server.runOnServer(minecraftServer -> placeOver(player(minecraftServer), island, yaw));
         ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
         this.settle();
     }
@@ -402,20 +422,6 @@ public final class MapCompleteShowcase {
         final Vec3 middle = middleOf(island);
         final double x = middle.x + (yaw == EAST ? -FROM_MIDDLE : FROM_MIDDLE);
         player.teleportTo(player.level(), x, FLIGHT_Y, middle.z, Set.of(), yaw, DOWN, true);
-    }
-
-    /**
-     * World Downloader draws its status line where the film has its stopwatch. It reads its
-     * settings again at the start of each download.
-     */
-    private static void hideDownloaderHud() {
-        try {
-            Files.writeString(
-                    FabricLoader.getInstance().getConfigDir().resolve("wdl.properties"),
-                    "showHud=false\n");
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
     }
 
     private static Vec3 middleOf(final int island) {
@@ -467,8 +473,8 @@ public final class MapCompleteShowcase {
         island(server, LONE_ISLAND, "white");
     }
 
-    /** A grass island with an oak and a banner tower in its own colour. */
-    private static void island(final MinecraftServer server, final int chunk, final String colour) {
+    /** A grass island with an oak and a stone tower that ends in its own color. */
+    private static void island(final MinecraftServer server, final int chunk, final String color) {
         final int west = SectionPos.sectionToBlockCoord(chunk);
         run(server, "forceload add %d 0".formatted(west));
         for (final String command :
@@ -481,7 +487,7 @@ public final class MapCompleteShowcase {
                         "fill %d 65 10 %d 68 11 minecraft:stone_bricks"
                                 .formatted(west + 10, west + 11),
                         "fill %d 69 10 %d 69 11 minecraft:%s_wool"
-                                .formatted(west + 10, west + 11, colour))) {
+                                .formatted(west + 10, west + 11, color))) {
             run(server, command);
         }
         run(server, "forceload remove %d 0".formatted(west));

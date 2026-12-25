@@ -83,7 +83,8 @@ public final class MapComplete {
     private static MapScan scan = MapScan.NONE;
     private static CaptureSnapshot captureSnapshot = CaptureSnapshot.ABSENT;
     private static String lastAnnouncement = "";
-    private static TextList hud = new TextList();
+    private static final TextList HIDDEN = new TextList();
+    private static TextList hud = HIDDEN;
 
     private MapComplete() {}
 
@@ -112,7 +113,7 @@ public final class MapComplete {
             toggleHud(client);
         }
         track(client);
-        hud = MapPanel.isShown() ? panel(client) : new TextList();
+        hud = MapPanel.isShown() ? panel(client) : HIDDEN;
     }
 
     private static void track(final Minecraft client) {
