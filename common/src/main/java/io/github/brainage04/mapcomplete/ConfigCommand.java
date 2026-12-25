@@ -128,8 +128,7 @@ final class ConfigCommand {
                                 MapComplete.value(values.neverArrivedSeconds)));
     }
 
-    private int changed(
-            final String key, final Supplier<Component> value, final boolean saved) {
+    private int changed(final String key, final Supplier<Component> value, final boolean saved) {
         this.changed.run();
         final MutableComponent answer =
                 name(key)
