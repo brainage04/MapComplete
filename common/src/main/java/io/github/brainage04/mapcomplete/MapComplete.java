@@ -32,6 +32,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.ChunkPos;
@@ -189,9 +190,9 @@ public final class MapComplete {
         final ChatFormatting colour =
                 switch (announcement) {
                     case CAPTURED -> ChatFormatting.GREEN;
-                    case EXPLORED_WAITING -> ChatFormatting.AQUA;
-                    case EXPLORED_UNCONFIRMED, EXPLORED_NOT_DOWNLOADING -> ChatFormatting.GOLD;
-                    case NEVER_ARRIVED_LEFT -> ChatFormatting.YELLOW;
+                    case EXPLORED_NOT_DOWNLOADING -> ChatFormatting.RED;
+                    case EXPLORED_WAITING, EXPLORED_UNCONFIRMED, NEVER_ARRIVED_LEFT ->
+                            ChatFormatting.WHITE;
                 };
         chat(client, Component.literal(text).withStyle(colour));
         if (!config.values().sounds) {
@@ -234,9 +235,9 @@ public final class MapComplete {
         final ChunkPos here = client.player.chunkPosition();
         TRACKER.setStart(here.x(), here.z());
         startPending = false;
-        feedback(
+        done(
                 client,
-                "Tracking reset: the map now starts at chunk " + here.x() + ", " + here.z() + ".");
+                "Tracking reset, the map now starts at chunk " + here.x() + ", " + here.z() + ".");
     }
 
     private static void pickStart(final Minecraft client) {
@@ -260,14 +261,14 @@ public final class MapComplete {
         startPending = false;
         COMPLETION.reset();
         scan = TRACKER.scan();
-        feedback(client, "Map start set to chunk " + chunkX + ", " + chunkZ + " (" + reason + ").");
+        done(client, "Map start set to chunk " + chunkX + ", " + chunkZ + " (" + reason + ").");
     }
 
     private static void toggleHud(final Minecraft client) {
         final MapCompleteConfig.Values values = config.values();
         values.hud = !values.hud;
         config.save();
-        feedback(client, "HUD " + (values.hud ? "shown" : "hidden") + ".");
+        done(client, "HUD " + (values.hud ? "shown" : "hidden") + ".");
     }
 
     public static MapScan scan() {
@@ -335,71 +336,61 @@ public final class MapComplete {
         final int mapChunks = scan.mapChunks().size();
         lines.add(state());
         lines.add(
-                Component.literal(
-                        "Map chunks: "
-                                + mapChunks
-                                + "   unknown frontier: "
-                                + scan.frontier().size()
-                                + "   (gap "
-                                + TRACKER.gap()
-                                + ")"));
+                Component.empty()
+                        .append(row("Map Chunks", mapChunks))
+                        .append("   ")
+                        .append(row("Unknown Frontier", scan.frontier().size()))
+                        .append("   ")
+                        .append(row("Gap", TRACKER.gap())));
         if (mapChunks == 0) {
             lines.add(
                     Component.literal(
-                                    "No map chunk near the start: stand on the map and press "
-                                            + RESET.getTranslatedKeyMessage().getString())
-                            .withStyle(ChatFormatting.YELLOW));
+                                    "No map chunk near the start. Stand on the map and press "
+                                            + RESET.getTranslatedKeyMessage().getString()
+                                            + ".")
+                            .withStyle(ChatFormatting.RED));
         }
         final ChunkPos here = player.chunkPosition();
         MapScan.nearest(scan.frontier(), here.x(), here.z())
-                .ifPresent(chunk -> lines.add(direction("Nearest unknown: ", player, chunk)));
+                .ifPresent(chunk -> lines.add(direction("Nearest Unknown", player, chunk)));
         if (!scan.neverArrived().isEmpty()) {
             lines.add(
-                    Component.literal(
-                                    "Never arrived: "
-                                            + Completion.count(
-                                                    scan.neverArrived().size(), "edge chunk")
-                                            + (scan.neverArrived().size() == 1
-                                                    ? " (walk toward it)"
-                                                    : " (walk toward them)"))
-                            .withStyle(ChatFormatting.YELLOW));
+                    row(
+                            "Never Arrived",
+                            Completion.count(scan.neverArrived().size(), "edge chunk")
+                                    + (scan.neverArrived().size() == 1
+                                            ? " (walk toward it)"
+                                            : " (walk toward them)")));
             if (scan.frontier().isEmpty()) {
                 MapScan.nearest(scan.neverArrived(), here.x(), here.z())
                         .ifPresent(
                                 chunk ->
                                         lines.add(
-                                                direction(
-                                                        "Nearest never arrived: ", player, chunk)));
+                                                direction("Nearest Never Arrived", player, chunk)));
             }
         }
         lines.add(captureLine(mapChunks));
         if (COMPLETION.phase() == Completion.EnumPhase.EXPLORED && captureSnapshot.readable()) {
             MapScan.nearest(COMPLETION.uncaptured(), here.x(), here.z())
-                    .ifPresent(
-                            chunk -> lines.add(direction("Nearest uncaptured: ", player, chunk)));
+                    .ifPresent(chunk -> lines.add(direction("Nearest Uncaptured", player, chunk)));
         }
         return lines;
     }
 
     private static Component state() {
         return switch (COMPLETION.phase()) {
-            case SEARCHING -> Component.literal("exploring").withStyle(ChatFormatting.YELLOW);
-            case NEVER_ARRIVED_LEFT ->
-                    Component.literal("not complete, edge chunks never arrived")
-                            .withStyle(ChatFormatting.YELLOW);
+            case SEARCHING -> Component.literal("exploring");
+            case NEVER_ARRIVED_LEFT -> Component.literal("not complete, edge chunks never arrived");
             case EXPLORED ->
                     switch (captureSnapshot.kind()) {
-                        case RECORDING, SAVING ->
-                                Component.literal("explored, waiting for WDL")
-                                        .withStyle(ChatFormatting.AQUA);
+                        case RECORDING, SAVING -> Component.literal("explored, waiting for WDL");
                         case IDLE ->
                                 Component.literal(
                                                 "explored, WDL capture not confirmed"
                                                         + " (no download running)")
-                                        .withStyle(ChatFormatting.GOLD);
+                                        .withStyle(ChatFormatting.RED);
                         case ABSENT, UNREADABLE ->
-                                Component.literal("explored, WDL capture not confirmed")
-                                        .withStyle(ChatFormatting.GOLD);
+                                Component.literal("explored, WDL capture not confirmed");
                     };
             case CAPTURED ->
                     Component.literal("captured by WDL, safe to save")
@@ -411,17 +402,15 @@ public final class MapComplete {
         final int captured = mapChunks - COMPLETION.uncaptured().size();
         final String counts = Completion.capturedCount(captured, mapChunks);
         return switch (captureSnapshot.kind()) {
-            case ABSENT ->
-                    Component.literal("WDL: not installed, capture cannot be confirmed")
-                            .withStyle(ChatFormatting.GRAY);
+            case ABSENT -> row("WDL", "not installed, capture cannot be confirmed");
             case UNREADABLE ->
-                    Component.literal("WDL: records unreadable, capture cannot be confirmed")
+                    Component.literal("WDL's records are unreadable, capture cannot be confirmed")
                             .withStyle(ChatFormatting.RED);
             case IDLE ->
-                    Component.literal("WDL: not downloading (" + counts + ")")
+                    Component.literal("WDL is not downloading (" + counts + ")")
                             .withStyle(ChatFormatting.RED);
-            case RECORDING -> Component.literal("WDL: " + counts);
-            case SAVING -> Component.literal("WDL: saving (" + counts + ")");
+            case RECORDING -> row("WDL", counts);
+            case SAVING -> row("WDL", "saving (" + counts + ")");
         };
     }
 
@@ -435,8 +424,27 @@ public final class MapComplete {
         final double dz =
                 SectionPos.sectionToBlockCoord(chunkZ, SectionPos.SECTION_HALF_SIZE)
                         - player.getZ();
-        return Component.literal(
-                label + ChunkDirection.text(dx, dz, player.getYRot(), chunkX, chunkZ));
+        return row(label, ChunkDirection.text(dx, dz, player.getYRot(), chunkX, chunkZ));
+    }
+
+    static MutableComponent row(final Component name, final Component value) {
+        return Component.empty()
+                .append(Component.empty().append(name).append(": ").withStyle(ChatFormatting.GRAY))
+                .append(Component.empty().append(value).withStyle(ChatFormatting.WHITE));
+    }
+
+    private static MutableComponent row(final String name, final Object value) {
+        return row(Component.literal(name), value(value));
+    }
+
+    static Component value(final Object value) {
+        return Component.literal(value.toString());
+    }
+
+    static Component onOff(final boolean on) {
+        return on
+                ? Component.literal("On").withStyle(ChatFormatting.GREEN)
+                : Component.literal("Off").withStyle(ChatFormatting.RED);
     }
 
     public static void renderHud(
@@ -461,8 +469,8 @@ public final class MapComplete {
         }
     }
 
-    private static void feedback(final Minecraft client, final String text) {
-        chat(client, Component.literal(text));
+    private static void done(final Minecraft client, final String text) {
+        chat(client, Component.literal(text).withStyle(ChatFormatting.GREEN));
     }
 
     private static void chat(final Minecraft client, final Component text) {
@@ -542,7 +550,7 @@ public final class MapComplete {
     private static void status(final Minecraft client) {
         final List<Component> lines = statusLines(client);
         if (lines.isEmpty()) {
-            feedback(client, "Not in a world.");
+            chat(client, Component.literal("Not in a world.").withStyle(ChatFormatting.RED));
             return;
         }
         final Component state = lines.getFirst();

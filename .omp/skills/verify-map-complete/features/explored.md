@@ -14,7 +14,7 @@ Join the generated dedicated server. Fly toward the frontier until the three isl
 
 Preconditions: Complete Launch in `skill://verify-map-complete`.
 
-- **Check the result.** Check `Map explored: all 3 map chunks received. WDL capture not confirmed` after the join. The test checks the HUD too.
+- **Check the result.** Check `Map explored, all 3 map chunks received. WDL capture not confirmed` after the join. The test checks the HUD too.
 
 ## Gotchas
 

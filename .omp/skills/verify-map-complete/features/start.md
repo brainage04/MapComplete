@@ -14,7 +14,7 @@ Fly to the last island, press `]`, then enter `/mapcomplete start 0 0`.
 
 Preconditions: Complete Launch in `skill://verify-map-complete`.
 
-- **Check the result.** Find `Tracking reset: the map now starts at chunk` and then `Map start set to chunk 0, 0`.
+- **Check the result.** Find `Tracking reset, the map now starts at chunk` and then `Map start set to chunk 0, 0`.
 
 ## Gotchas
 

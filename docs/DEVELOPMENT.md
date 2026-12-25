@@ -4,7 +4,7 @@ This page covers only what differs from [Building and GameTests](https://github.
 
 ## Reading WDL's capture state
 
-WDL's public `Wdl.overlaySavedChunks` returns nothing while its coverage overlay is off, so MapComplete reads the index behind it. It compiles against WDL without bundling it, calls `Wdl.state()` directly and reads the private static `Wdl.controller` through the accessor mixin `IWdlAccessor`, which Mixin skips when WDL is not installed. `controller.savedChunks().snapshot(dimensionId)` lists the chunks the running download has captured. WDL adds a chunk there as soon as it has taken the chunk's snapshot, clears the index when a download starts and once its save has finished, and keys it by the client's dimension id, the same id MapComplete uses. If a different WDL version lacks any of these, the panel says `records unreadable` and the map can never reach captured.
+WDL's public `Wdl.overlaySavedChunks` returns nothing while its coverage overlay is off, so MapComplete reads the index behind it. It compiles against WDL without bundling it, calls `Wdl.state()` directly and reads the private static `Wdl.controller` through the accessor mixin `IWdlAccessor`, which Mixin skips when WDL is not installed. `controller.savedChunks().snapshot(dimensionId)` lists the chunks the running download has captured. WDL adds a chunk there as soon as it has taken the chunk's snapshot, clears the index when a download starts and once its save has finished, and keys it by the client's dimension id, the same id MapComplete uses. If a different WDL version lacks any of these, the panel says `WDL's records are unreadable` and the map can never reach captured.
 
 ## Client GameTest
 

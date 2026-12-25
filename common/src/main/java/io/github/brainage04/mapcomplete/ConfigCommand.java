@@ -9,13 +9,15 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 final class ConfigCommand {
     private static final String STATUS = "status";
     private static final String NOT_SAVED =
-            "This lasts until you close the game: config/mapcomplete.json could not be read or"
-                    + " saved. The log says why.";
+            "This lasts until you close the game, because config/mapcomplete.json could not be"
+                    + " read or saved. The log says why.";
     private static final String UNREADABLE =
             "config/mapcomplete.json could not be read, so nothing changed. The log says why.";
 
@@ -60,8 +62,9 @@ final class ConfigCommand {
             final int max,
             final ToIntFunction<MapCompleteConfig.Values> get,
             final BiConsumer<MapCompleteConfig.Values, Integer> set) {
-        final Supplier<Component> show = () -> line(key, get.applyAsInt(this.config.values()));
-        return this.<S>shown(key, show)
+        final Supplier<Component> value =
+                () -> MapComplete.value(get.applyAsInt(this.config.values()));
+        return this.<S>shown(key, () -> line(key, value.get()))
                 .then(
                         RequiredArgumentBuilder.<S, Integer>argument(
                                         "value", IntegerArgumentType.integer(0, max))
@@ -71,7 +74,7 @@ final class ConfigCommand {
                                                     this.config.values(),
                                                     IntegerArgumentType.getInteger(
                                                             context, "value"));
-                                            return this.save(show);
+                                            return this.save(key, value);
                                         }));
     }
 
@@ -79,24 +82,24 @@ final class ConfigCommand {
             final String key,
             final Predicate<MapCompleteConfig.Values> get,
             final BiConsumer<MapCompleteConfig.Values, Boolean> set) {
-        final Supplier<Component> show =
-                () -> line(key, get.test(this.config.values()) ? "enabled" : "disabled");
-        return this.<S>shown(key, show)
-                .then(this.set("enable", set, values -> true, show))
-                .then(this.set("disable", set, values -> false, show))
-                .then(this.set("toggle", set, get.negate(), show));
+        final Supplier<Component> shown = () -> MapComplete.onOff(get.test(this.config.values()));
+        return this.<S>shown(key, () -> line(key, shown.get()))
+                .then(this.set("enable", key, set, values -> true, shown))
+                .then(this.set("disable", key, set, values -> false, shown))
+                .then(this.set("toggle", key, set, get.negate(), shown));
     }
 
     private <S> LiteralArgumentBuilder<S> set(
             final String name,
+            final String key,
             final BiConsumer<MapCompleteConfig.Values, Boolean> set,
             final Predicate<MapCompleteConfig.Values> value,
-            final Supplier<Component> show) {
+            final Supplier<Component> shown) {
         return MapComplete.action(
                 name,
                 client -> {
                     set.accept(this.config.values(), value.test(this.config.values()));
-                    this.save(show);
+                    this.save(key, shown);
                 });
     }
 
@@ -105,30 +108,46 @@ final class ConfigCommand {
                 .then(MapComplete.action(STATUS, client -> this.reply.accept(show.get())));
     }
 
-    private static Component line(final String key, final Object value) {
-        return Component.translatable("config." + MapComplete.MOD_ID + "." + key)
-                .append(": " + value);
+    private static MutableComponent name(final String key) {
+        return Component.translatable("config." + MapComplete.MOD_ID + "." + key);
+    }
+
+    private static Component line(final String key, final Component value) {
+        return MapComplete.row(name(key), value);
     }
 
     private Component all() {
         final MapCompleteConfig.Values values = this.config.values();
         return Component.empty()
-                .append(line("gap", values.gap))
+                .append(line("gap", MapComplete.value(values.gap)))
                 .append("\n")
-                .append(line("hud", values.hud ? "enabled" : "disabled"))
+                .append(line("hud", MapComplete.onOff(values.hud)))
                 .append("\n")
-                .append(line("sounds", values.sounds ? "enabled" : "disabled"))
+                .append(line("sounds", MapComplete.onOff(values.sounds)))
                 .append("\n")
-                .append(line("never_arrived_seconds", values.neverArrivedSeconds));
+                .append(
+                        line(
+                                "never_arrived_seconds",
+                                MapComplete.value(values.neverArrivedSeconds)));
     }
 
-    private int save(final Supplier<Component> show) {
+    private int save(final String key, final Supplier<Component> value) {
         this.changed.run();
-        final Component shown = show.get();
-        this.reply.accept(
-                this.config.save()
-                        ? shown
-                        : Component.empty().append(shown).append("\n" + NOT_SAVED));
+        final MutableComponent answer =
+                name(key)
+                        .append(" is now ")
+                        .append(value.get())
+                        .append(".")
+                        .withStyle(ChatFormatting.GREEN);
+        if (this.config.save()) {
+            this.reply.accept(answer);
+        } else {
+            this.reply.accept(
+                    Component.empty()
+                            .append(answer)
+                            .append("\n")
+                            .append(Component.literal(NOT_SAVED).withStyle(ChatFormatting.RED)));
+        }
         return Command.SINGLE_SUCCESS;
     }
 
@@ -137,7 +156,7 @@ final class ConfigCommand {
             this.changed.run();
             this.reply.accept(this.all());
         } else {
-            this.reply.accept(Component.literal(UNREADABLE));
+            this.reply.accept(Component.literal(UNREADABLE).withStyle(ChatFormatting.RED));
         }
     }
 }

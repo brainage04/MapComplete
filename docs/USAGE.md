@@ -14,16 +14,16 @@ No map size is hardcoded, so the mod does not know how big any map is.
 
 The mod keeps two separate states:
 
-1. **Explored**: the frontier is empty. Every chunk that could belong to the map has been received. Chat: `Map explored: all N map chunks received. …`
-2. **Captured by WDL**: the map is explored **and** WDL's own records list every map chunk as captured by the running download. Chat: `All N map chunks captured by WDL: safe to save.` with the challenge-complete sound.
+1. **Explored**: the frontier is empty. Every chunk that could belong to the map has been received. Chat: `Map explored, all N map chunks received. …`
+2. **Captured by WDL**: the map is explored **and** WDL's own records list every map chunk as captured by the running download. Chat: `All N map chunks captured by WDL, safe to save.` with the challenge-complete sound.
 
 "Captured" is only ever read from WDL itself, never assumed after a timer. If WDL is not installed, or its records cannot be read (another WDL version), the mod stops at explored and says so:
 
-> Map explored: all N map chunks received. WDL capture not confirmed, save and check.
+> Map explored, all N map chunks received. WDL capture not confirmed, save and check.
 
 If WDL is installed but no download is running, nothing counts as captured and the message is
 
-> Map explored: all N map chunks received. WDL capture not confirmed: no WDL download is running.
+> Map explored, all N map chunks received. WDL capture not confirmed, no WDL download is running.
 
 Both play a low bass note instead of the challenge sound. Without WDL's records, save the download and open it to check. With a download running, the explored message instead says how many map chunks WDL has still to capture, with a high note.
 
@@ -31,7 +31,7 @@ Both play a low bass note instead of the challenge sound. Without WDL's records,
 
 Some servers may never send a chunk at all. If the server has not sent a frontier chunk although you stood right next to it (within 2 chunks) for `never_arrived_seconds` (default 8), the panel lists it as **never arrived**. That is only a hint, because a chunk the server is slow to send looks the same. A never-arrived chunk is still unknown, so the map is **not** explored while any are left, and the message is
 
-> Map explored except N edge chunks that never arrived: walk toward them. Not complete yet.
+> Map explored except N edge chunks that never arrived. Walk toward them. Not complete yet.
 
 and the panel points at the nearest one. When such a chunk does arrive later it is treated like any other: if it holds blocks, the map grows and its new edge reopens the frontier.
 
@@ -41,10 +41,10 @@ and the panel points at the nearest one. When such a chunk does arrive later it 
 2. Join the server and get onto the game map.
 3. Start the download in WDL. WDL forgets what it captured when a download starts, and it only captures chunks your client has loaded, so start it before you fly around.
 4. If you entered the world in a waiting lobby that is not part of the map, set the start chunk once you are on the map (press `]`, see below).
-5. Fly toward the arrow on the `Nearest unknown` line until the panel says **explored**.
-6. Wait for **captured by WDL, safe to save**, then save or stop the download in WDL. If WDL has not captured some map chunks (for example because you explored before starting the download), the panel shows `Nearest uncaptured` with an arrow: fly back there so WDL can capture them.
+5. Fly toward the arrow on the `Nearest Unknown` line until the panel says **explored**.
+6. Wait for **captured by WDL, safe to save**, then save or stop the download in WDL. If WDL has not captured some map chunks (for example because you explored before starting the download), the panel shows `Nearest Uncaptured` with an arrow: fly back there so WDL can capture them.
 
-The panel's WDL line shows what WDL is doing: `not installed`, `records unreadable`, `not downloading` (WDL is installed but no download is running, so nothing counts as captured), `X/N map chunks captured` while downloading, or `saving`. MapComplete does not use WDL's `recaptureSeconds`. WDL captures a chunk the moment it takes the chunk's snapshot, which is what MapComplete reads.
+The panel's WDL line shows what WDL is doing: `not installed`, that its records are unreadable, that it is not downloading (WDL is installed but no download is running, so nothing counts as captured), `X/N map chunks captured` while downloading, or `saving`. MapComplete does not use WDL's `recaptureSeconds`. WDL captures a chunk the moment it takes the chunk's snapshot, which is what MapComplete reads.
 
 ## Waiting lobbies and the start chunk
 
@@ -60,8 +60,8 @@ The panel sits at the left edge, just below the height of the crosshair (hidden 
 
 ```
 MapComplete: exploring
-Map chunks: 412   unknown frontier: 9   (gap 3)
-Nearest unknown: ↗ 48 blocks NE (chunk 7, -3)
+Map Chunks: 412   Unknown Frontier: 9   Gap: 3
+Nearest Unknown: ↗ 48 blocks NE (chunk 7, -3)
 WDL: 380/412 map chunks captured
 ```
 
