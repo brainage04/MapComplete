@@ -74,6 +74,8 @@ public final class MapCompleteShowcase {
 
     private static final int GUI_SCALE = 2;
     private static final int SETTLED_TICKS = 40;
+    private static final int HIDDEN_TICKS = 12;
+    private static final int ANSWER_TICKS = 2;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
 
     private final ClientGameTestContext context;
@@ -178,7 +180,7 @@ public final class MapCompleteShowcase {
                 () -> {
                     this.type("wdl start islands");
                     this.expect("MapComplete: explored, waiting for WDL");
-                    this.expect("Nearest uncaptured: ");
+                    this.expect("Nearest Uncaptured: ");
                 });
         this.stage(
                 "wdl.captured",
@@ -188,7 +190,7 @@ public final class MapCompleteShowcase {
                     this.flyUntil(Completion.EnumPhase.CAPTURED);
                 });
         ClientGameTestCommands.runCommand(this.context, "wdl stop");
-        this.expect("WDL: not downloading");
+        this.expect("WDL is not downloading");
 
         this.travelTo(BEFORE_LAST_ISLAND, EAST);
         ClientGameTestCommands.clearChat(this.context);
@@ -197,9 +199,9 @@ public final class MapCompleteShowcase {
                 "Which islands belong to the map",
                 "/mapcomplete config gap sets how many empty chunks may lie between two",
                 () -> {
-                    this.expect("Map chunks: 4 ");
+                    this.expect("Map Chunks: 4 ");
                     this.type("mapcomplete config gap 4");
-                    this.expect("Map chunks: 5 ");
+                    this.expect("Map Chunks: 5 ");
                 });
         ClientGameTestCommands.runCommand(this.context, "mapcomplete config gap 3");
 
@@ -213,9 +215,9 @@ public final class MapCompleteShowcase {
                 "You start in a lobby away from the map",
                 "[ starts the map at the block you look at",
                 () -> {
-                    this.expect("Map chunks: 1 ");
+                    this.expect("Map Chunks: 1 ");
                     this.press(InputConstants.KEY_LBRACKET);
-                    this.expect("Map chunks: 4 ");
+                    this.expect("Map Chunks: 4 ");
                 });
         ClientGameTestCommands.runCommand(this.context, "mapcomplete start");
         this.settle();
@@ -226,7 +228,7 @@ public final class MapCompleteShowcase {
                 "/mapcomplete start <chunkX> <chunkZ>",
                 () -> {
                     this.type("mapcomplete start %d 0".formatted(LAST_ISLAND));
-                    this.expect("Map chunks: 4 ");
+                    this.expect("Map Chunks: 4 ");
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -235,7 +237,7 @@ public final class MapCompleteShowcase {
                 "] forgets every chunk and starts a new map where you are",
                 () -> {
                     this.press(InputConstants.KEY_RBRACKET);
-                    this.expect("Map chunks: 1 ");
+                    this.expect("Map Chunks: 1 ");
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -244,9 +246,9 @@ public final class MapCompleteShowcase {
                 "/mapcomplete prints it in chat",
                 () -> {
                     this.togglePanel();
-                    this.rest(12);
+                    this.rest(HIDDEN_TICKS);
                     this.type("mapcomplete");
-                    ClientGameTestCommands.awaitChat(this.context, "Map chunks: 1 ");
+                    ClientGameTestCommands.awaitChat(this.context, "Map Chunks: 1 ");
                 });
         // The mod saves this choice, and the next run in this folder would start without the panel.
         this.togglePanel();
@@ -276,7 +278,7 @@ public final class MapCompleteShowcase {
     private void type(final String command) {
         ClientGameTestStages.hold(
                 () -> ClientGameTestCommands.typeCommand(this.context, command, TYPED_TICKS));
-        this.context.waitTicks(2);
+        this.context.waitTicks(ANSWER_TICKS);
     }
 
     /** Two scans of the mod, so the panel shows the scene as it is. */
