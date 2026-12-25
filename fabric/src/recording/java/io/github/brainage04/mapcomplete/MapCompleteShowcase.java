@@ -73,7 +73,7 @@ public final class MapCompleteShowcase {
     private static final float DOWN = 18.0F;
 
     private static final int TIMEOUT_TICKS = 600;
-    private static final int TYPED_TICKS = 10;
+    private static final int TYPED_TICKS = 8;
     private static final int READ_TICKS = 20;
 
     private static final int GUI_SCALE = 2;
@@ -191,7 +191,11 @@ public final class MapCompleteShowcase {
                 "The panel counts the map chunks a running download has captured",
                 () -> {
                     this.allowNewStart("The download starts at the far end of the map");
-                    this.type("wdl start islands");
+                    // The panel's own answer is the one to wait for.
+                    ClientGameTestStages.hold(
+                            () ->
+                                    ClientGameTestCommands.typeCommand(
+                                            this.context, "wdl start islands", TYPED_TICKS));
                     this.expectInScene("MapComplete: explored, waiting for WDL");
                 });
         this.expect("Nearest Uncaptured: ");
