@@ -3,6 +3,11 @@ productionGameTests {
     clientJvmArgs.add("-Xmx3g")
 }
 
+clientGameTestRecorder {
+    // World Downloader's display shows how long the download runs.
+    realPace = true
+}
+
 workspaceDependencies {
     siblingMaven('HudRendererLib') {
         coordinate.set("io.github.brainage04:hudrendererlib:${rootProject.hudrendererlib_version}")

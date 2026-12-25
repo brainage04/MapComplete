@@ -8,12 +8,10 @@ import me.shedaniel.autoconfig.annotation.Config;
 import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
 /** Where the panel is, how it looks and whether it shows, in {@code mapcomplete_panel.json}. */
-@SuppressWarnings("CanBeFinal")
 @Config(name = MapComplete.MOD_ID + "_panel")
 public class PanelConfig implements ConfigData {
     @ConfigEntry.Gui.CollapsibleObject public Panel panel = new Panel();
 
-    @SuppressWarnings("CanBeFinal")
     public static class Panel implements ICoreSettingsContainer {
         @ConfigEntry.Gui.CollapsibleObject
         public CoreSettings coreSettings =
