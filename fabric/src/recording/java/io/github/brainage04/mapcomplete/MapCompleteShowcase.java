@@ -78,7 +78,7 @@ public final class MapCompleteShowcase {
     private static final int HIDDEN_TICKS = 12;
     private static final int ANSWER_READ_TICKS = 6;
     private static final double FROM_MIDDLE = 12.0D;
-    private static final double BRAKE = 0.4D;
+    private static final double PAST_MIDDLE = 26.0D;
     private static final int ANSWER_TICKS = 2;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
 
@@ -189,9 +189,9 @@ public final class MapCompleteShowcase {
                 () -> {
                     this.allowNewStart("The download starts at the far end of the map");
                     this.type("wdl start islands");
-                    this.expect("MapComplete: explored, waiting for WDL");
-                    this.expect("Nearest Uncaptured: ");
+                    this.expectInScene("MapComplete: explored, waiting for WDL");
                 });
+        this.expect("Nearest Uncaptured: ");
         this.stage(
                 "wdl.captured",
                 "Fly to what the download has not captured",
@@ -242,8 +242,8 @@ public final class MapCompleteShowcase {
                 "/mapcomplete start <chunkX> <chunkZ>",
                 () -> {
                     this.type("mapcomplete start %d 0".formatted(LAST_ISLAND));
-                    this.expect("Map Chunks: 4 ");
-                    this.rest(ANSWER_READ_TICKS);
+                    this.expectInScene("Map Chunks: 4 ");
+                    this.rest(ANSWER_READ_TICKS / 2);
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -252,7 +252,7 @@ public final class MapCompleteShowcase {
                 "] forgets every chunk and starts a new map where you are",
                 () -> {
                     this.press(InputConstants.KEY_RBRACKET);
-                    this.expect("Map Chunks: 1 ");
+                    this.expectInScene("Map Chunks: 1 ");
                 });
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -310,6 +310,11 @@ public final class MapCompleteShowcase {
         this.context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
     }
 
+    /** The panel follows at the mod's next scan, and until then the picture stands still. */
+    private void expectInScene(final String text) {
+        ClientGameTestStages.hold(() -> this.expect(text));
+    }
+
     private void expect(final String text) {
         this.waitUntil(
                 client ->
@@ -348,7 +353,7 @@ public final class MapCompleteShowcase {
 
     /** Flies on until the next island is large enough in view for the next flight to show. */
     private void flyPast(final int island) {
-        final double x = middleOf(island).x + FROM_MIDDLE;
+        final double x = middleOf(island).x + PAST_MIDDLE;
         this.fly(client -> client.player.getX() >= x, "the player passes chunk " + island);
         this.brake();
     }
@@ -360,11 +365,6 @@ public final class MapCompleteShowcase {
 
     /** A player drifts on for seconds, too slowly to see over the void. */
     private void brake() {
-        this.context.runOnClient(
-                client ->
-                        client.player.setDeltaMovement(
-                                client.player.getDeltaMovement().scale(BRAKE)));
-        this.context.waitTick();
         this.context.runOnClient(client -> client.player.setDeltaMovement(Vec3.ZERO));
     }
 
