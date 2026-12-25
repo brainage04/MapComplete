@@ -114,6 +114,8 @@ public final class MapCompleteShowcase {
                 this.context, "renderDistance", "Load the whole scene before the film starts");
         ClientGameTestStages.allowSettingForTake(
                 this.context, "guiScale", "Fit both mods' panels beside the caption");
+        ClientGameTestStages.allowArrivingChunks(
+                this.context, "The mod is about flying to chunks that are still missing");
         this.context.runOnClient(
                 client -> {
                     client.options.guiScale().set(GUI_SCALE);

@@ -1,3 +1,8 @@
+clientGameTestRecorder {
+    // World Downloader captures chunks on threads of its own.
+    realPace = true
+}
+
 productionGameTests {
     // The client GameTest's client and its dedicated server share this JVM.
     clientJvmArgs.add("-Xmx3g")
