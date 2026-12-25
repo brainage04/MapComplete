@@ -10,6 +10,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import io.github.brainage04.minecraftmodconventions.PerformanceOverlayPlacement;
 import io.github.brainage04.minecraftmodconventions.RecordingPerformance;
 import java.util.List;
 import java.util.Properties;
@@ -114,6 +115,9 @@ public final class MapCompleteShowcase {
                 this.context, "renderDistance", "Load the whole scene before the film starts");
         ClientGameTestStages.allowSettingForTake(
                 this.context, "guiScale", "Fit both mods' panels beside the caption");
+        // The mod's own panel takes the corner where the recorder puts its numbers.
+        ClientGameTestRecorder.placePerformanceOverlay(
+                this.context, PerformanceOverlayPlacement.TOP_RIGHT);
         this.context.runOnClient(
                 client -> {
                     client.options.guiScale().set(GUI_SCALE);

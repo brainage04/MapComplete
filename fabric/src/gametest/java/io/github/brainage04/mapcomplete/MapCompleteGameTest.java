@@ -62,10 +62,15 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
     private static final double SAME_PICTURE = 0.02;
     private static final double PANEL_PICTURE = 0.5;
 
-    /** GUI pixels below the middle that the panel's lines cover. */
-    private static final int PANEL_ROWS_FROM = 14;
+    /** GUI pixels that the panel's first two lines cover. */
+    private static final int PANEL_LEFT = 2;
 
-    private static final int PANEL_ROWS_TO = 38;
+    private static final int PANEL_TOP = 2;
+    private static final int PANEL_RIGHT = 100;
+    private static final int PANEL_BOTTOM = 22;
+
+    /** The panel may not reach further right, where a boss bar and WDL's display are. */
+    private static final int PANEL_MAX_RIGHT = 146;
 
     private static final int GROUND_Y = 64;
     private static final int[][] MAP_ISLANDS = {{0, 0}, {4, 0}, {8, 4}};
@@ -363,7 +368,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 "captured announcement: " + captured);
         final List<String> capturedHud = hudText(context);
         check(
-                capturedHud.getFirst().equals("MapComplete: captured by WDL, safe to save"),
+                capturedHud.getFirst().equals("MapComplete: captured, safe to save"),
                 "HUD title: " + capturedHud);
         check(capturedHud.contains("WDL: 3/3 map chunks captured"), "HUD WDL line: " + capturedHud);
         context.takeScreenshot("mapcomplete-wdl-captured");
@@ -692,37 +697,50 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** The upper left corner is where other mods and the game's own debug text go. */
+    /** The panel fills the upper left corner and stays out of the middle of the screen. */
     private static void checkPanelPlace(
             final ClientGameTestContext context, final Path shown, final Path hidden) {
         try (InputStream shownInput = Files.newInputStream(shown);
                 InputStream hiddenInput = Files.newInputStream(hidden);
                 NativeImage with = NativeImage.read(shownInput);
                 NativeImage without = NativeImage.read(hiddenInput)) {
-            final int middle = with.getHeight() / 2;
+            final int middle = with.getWidth() / 2;
             final int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
-            check(
-                    changedShare(with, without, 0, middle) < SAME_PICTURE,
-                    "the panel leaves the upper half of the screen free");
             check(
                     changedShare(
                                     with,
                                     without,
-                                    middle + PANEL_ROWS_FROM * scale,
-                                    middle + PANEL_ROWS_TO * scale)
+                                    PANEL_LEFT * scale,
+                                    PANEL_RIGHT * scale,
+                                    PANEL_TOP * scale,
+                                    PANEL_BOTTOM * scale)
                             > PANEL_PICTURE,
-                    "the panel is drawn just below the middle");
+                    "the panel is drawn in the upper left corner");
+            check(
+                    changedShare(
+                                    with,
+                                    without,
+                                    PANEL_MAX_RIGHT * scale,
+                                    middle,
+                                    0,
+                                    with.getHeight() / 2)
+                            < SAME_PICTURE,
+                    "the panel leaves the top middle of the screen free");
         } catch (IOException failure) {
             throw new AssertionError("Expected readable screenshots at " + shown, failure);
         }
     }
 
     private static double changedShare(
-            final NativeImage first, final NativeImage second, final int top, final int bottom) {
-        final int width = first.getWidth() / 4;
+            final NativeImage first,
+            final NativeImage second,
+            final int left,
+            final int right,
+            final int top,
+            final int bottom) {
         int changed = 0;
         for (int y = top; y < bottom; y++) {
-            for (int x = 0; x < width; x++) {
+            for (int x = left; x < right; x++) {
                 final int a = first.getPixel(x, y);
                 final int b = second.getPixel(x, y);
                 if (Math.abs(ARGB.red(a) - ARGB.red(b)) > CHANGED_LEVELS
@@ -732,7 +750,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 }
             }
         }
-        return (double) changed / ((bottom - top) * width);
+        return (double) changed / ((bottom - top) * (right - left));
     }
 
     private static void checkKeyNames(final ClientGameTestContext context) {

@@ -23,8 +23,7 @@ import net.minecraft.world.level.Level;
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class MapCompleteGallery implements FabricClientGameTest {
     // The place is picked for the clearing-frozen-peak-ring world in gallery-worlds.json.
-    private static final GalleryView HILLTOP =
-            new GalleryView(-10.5D, 120.0D, -290.5D, 131.6F, 12.0F);
+    private static final GalleryView PLAINS = new GalleryView(104.5D, 93.0D, 0.5D, -16.0F, 12.0F);
 
     private static final GalleryView ISLAND =
             new GalleryView(-45.5D, 94.0D, 128.5D, -160.5F, 14.0F);
@@ -37,14 +36,14 @@ public final class MapCompleteGallery implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
         // film-setting: nothing may attack the viewer
-        NaturalGallery.run(context, Difficulty.PEACEFUL, _ -> HILLTOP, this::takePictures);
+        NaturalGallery.run(context, Difficulty.PEACEFUL, _ -> PLAINS, this::takePictures);
     }
 
     private void takePictures(final NaturalGallery session) {
         this.gallery = session;
         final ClientGameTestContext context = session.context();
         if (session.wants("01-what-is-missing")) {
-            session.arrive(HILLTOP, kit(), _ -> {});
+            session.arrive(PLAINS, kit(), _ -> {});
             context.getInput().pressKey(InputConstants.KEY_RBRACKET);
             context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
             ClientGameTestCommands.clearChat(context);

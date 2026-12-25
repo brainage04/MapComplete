@@ -35,6 +35,7 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -76,10 +77,8 @@ public final class MapComplete {
     private static final float UNCONFIRMED_PITCH = 0.6F;
     private static final int HUD_OFFSET = 4;
 
-    /**
-     * From the middle of the screen past the crosshair, which reaches 8 pixels down (Hud.java:447).
-     */
-    private static final int CROSSHAIR_CLEARANCE = 12;
+    /** Longer lines go on in the next row, clear of a boss bar and of WDL's display at the top. */
+    private static final int HUD_LINE_WIDTH = 140;
 
     private static final int HUD_BACKGROUND = 0x90000000;
 
@@ -95,6 +94,7 @@ public final class MapComplete {
     private static CaptureSnapshot captureSnapshot = CaptureSnapshot.ABSENT;
     private static String lastAnnouncement = "";
     private static List<Component> hud = List.of();
+    private static List<FormattedCharSequence> hudRows = List.of();
 
     private MapComplete() {}
 
@@ -123,6 +123,10 @@ public final class MapComplete {
         }
         track(client);
         hud = config.values().hud && !client.gui.hud.isHidden() ? panel(client) : List.of();
+        hudRows =
+                hud.stream()
+                        .flatMap(line -> client.font.split(line, HUD_LINE_WIDTH).stream())
+                        .toList();
     }
 
     private static void track(final Minecraft client) {
@@ -339,9 +343,8 @@ public final class MapComplete {
                 Component.empty()
                         .append(row("Map Chunks", mapChunks))
                         .append("   ")
-                        .append(row("Unknown Frontier", scan.frontier().size()))
-                        .append("   ")
                         .append(row("Gap", TRACKER.gap())));
+        lines.add(row("Unknown Frontier", scan.frontier().size()));
         if (mapChunks == 0) {
             lines.add(
                     Component.literal(
@@ -393,7 +396,7 @@ public final class MapComplete {
                                 Component.literal("explored, WDL capture not confirmed");
                     };
             case CAPTURED ->
-                    Component.literal("captured by WDL, safe to save")
+                    Component.literal("captured, safe to save")
                             .withStyle(ChatFormatting.GREEN);
         };
     }
@@ -450,22 +453,22 @@ public final class MapComplete {
     public static void renderHud(
             final GuiGraphicsExtractor graphics, final DeltaTracker deltaTracker) {
         final Minecraft client = Minecraft.getInstance();
-        final List<Component> lines = hud;
-        if (lines.isEmpty()) {
+        final List<FormattedCharSequence> rows = hudRows;
+        if (rows.isEmpty()) {
             return;
         }
         final Font font = client.font;
         int width = 0;
-        for (Component line : lines) {
-            width = Math.max(width, font.width(line));
+        for (final FormattedCharSequence row : rows) {
+            width = Math.max(width, font.width(row));
         }
         final int x = HUD_OFFSET;
-        final int y = graphics.guiHeight() / 2 + CROSSHAIR_CLEARANCE;
+        final int y = HUD_OFFSET;
         final int lineHeight = font.lineHeight + 1;
         graphics.fill(
-                x - 2, y - 2, x + width + 2, y + lines.size() * lineHeight + 1, HUD_BACKGROUND);
-        for (int i = 0; i < lines.size(); i++) {
-            graphics.text(font, lines.get(i), x, y + i * lineHeight, 0xFFFFFFFF, true);
+                x - 2, y - 2, x + width + 2, y + rows.size() * lineHeight + 1, HUD_BACKGROUND);
+        for (int i = 0; i < rows.size(); i++) {
+            graphics.text(font, rows.get(i), x, y + i * lineHeight, 0xFFFFFFFF, true);
         }
     }
 

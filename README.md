@@ -11,7 +11,7 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 - **Capture hints**: without WDL, or while no download runs, the explored message says that capture is not confirmed, and while a download runs the panel points at the nearest chunk WDL has not captured
 - **Never-arrived hint**: a frontier chunk the server has not sent although you stood within 2 chunks of it for a few seconds is listed as never arrived, and the map is not explored while any are left
 - **Start chunk control**: a key, a key at the looked-at chunk and a command move the start chunk, for worlds that begin in a waiting lobby away from the map
-- **Panel**: a HUD panel at the left edge, just below the crosshair, shows the map chunk count, the unknown frontier, the gap, the nearest unknown chunk and the WDL state
+- **Panel**: a top-left HUD panel shows the map chunk count, the unknown frontier, the gap, the nearest unknown chunk and the WDL state
 
 ## Requirements
 

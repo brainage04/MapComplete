@@ -20,4 +20,4 @@ A recorded client GameTest films `MapCompleteShowcase` (in `fabric/src/recording
 
 - The film needs `-PwdlJar`, because it also shows MapComplete with World Downloader.
 - It uses GUI scale 2, one below the recording standard, so both mods' panels fit beside the caption.
-- MapComplete's panel starts below the film's stopwatch.
+- The recorder's numbers move to the top-right corner, because MapComplete's panel is in the top-left one.
