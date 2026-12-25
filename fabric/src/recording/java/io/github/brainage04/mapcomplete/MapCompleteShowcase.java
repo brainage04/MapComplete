@@ -117,6 +117,8 @@ public final class MapCompleteShowcase {
                 this.context, "renderDistance", "Every island, and no chunk that arrives late");
         ClientGameTestStages.allowSettingForTake(
                 this.context, "guiScale", "Fit both mods' panels beside the caption");
+        ClientGameTestStages.allowArrivingChunks(
+                this.context, "The mod counts the chunks that arrive while the player flies");
         // The mod's own panel takes the corner where the recorder puts its numbers.
         ClientGameTestRecorder.placePerformanceOverlay(
                 this.context, PerformanceOverlayPlacement.TOP_RIGHT);
