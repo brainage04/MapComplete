@@ -114,7 +114,7 @@ public final class MapCompleteShowcase {
     private void film() {
         // The server sends chunks only as far as the client last asked for.
         ClientGameTestStages.allowSettingForTake(
-                this.context, "renderDistance", "Load the whole scene before the film starts");
+                this.context, "renderDistance", "Every island, and no chunk that arrives late");
         ClientGameTestStages.allowSettingForTake(
                 this.context, "guiScale", "Fit both mods' panels beside the caption");
         // The mod's own panel takes the corner where the recorder puts its numbers.
