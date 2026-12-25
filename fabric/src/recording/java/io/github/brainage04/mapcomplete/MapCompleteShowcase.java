@@ -199,7 +199,7 @@ public final class MapCompleteShowcase {
         this.stage(
                 "gap",
                 "Which islands belong to the map",
-                "/mapcomplete config gap sets how many empty chunks may lie between two",
+                "/mapcomplete config gap sets how many empty chunks may lie between islands",
                 () -> {
                     this.expect("Map Chunks: 4 ");
                     this.type("mapcomplete config gap 4");
