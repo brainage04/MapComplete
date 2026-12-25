@@ -9,13 +9,14 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 final class ConfigCommand {
     private static final String STATUS = "status";
     private static final String NOT_SAVED =
-            "This lasts until you close the game: config/mapcomplete.json could not be read or"
-                    + " saved. The log says why.";
+            "This lasts until you close the game, because config/mapcomplete.json could not be"
+                    + " read or saved. The log says why.";
     private static final String UNREADABLE =
             "config/mapcomplete.json could not be read, so nothing changed. The log says why.";
 
@@ -80,7 +81,7 @@ final class ConfigCommand {
             final Predicate<MapCompleteConfig.Values> get,
             final BiConsumer<MapCompleteConfig.Values, Boolean> set) {
         final Supplier<Component> show =
-                () -> line(key, get.test(this.config.values()) ? "enabled" : "disabled");
+                () -> line(key, get.test(this.config.values()) ? MapComplete.ON : MapComplete.OFF);
         return this.<S>shown(key, show)
                 .then(this.set("enable", set, values -> true, show))
                 .then(this.set("disable", set, values -> false, show))
@@ -106,8 +107,8 @@ final class ConfigCommand {
     }
 
     private static Component line(final String key, final Object value) {
-        return Component.translatable("config." + MapComplete.MOD_ID + "." + key)
-                .append(": " + value);
+        return MapComplete.row(
+                Component.translatable("config." + MapComplete.MOD_ID + "." + key), value);
     }
 
     private Component all() {
@@ -115,9 +116,9 @@ final class ConfigCommand {
         return Component.empty()
                 .append(line("gap", values.gap))
                 .append("\n")
-                .append(line("hud", values.hud ? "enabled" : "disabled"))
+                .append(line("hud", values.hud ? MapComplete.ON : MapComplete.OFF))
                 .append("\n")
-                .append(line("sounds", values.sounds ? "enabled" : "disabled"))
+                .append(line("sounds", values.sounds ? MapComplete.ON : MapComplete.OFF))
                 .append("\n")
                 .append(line("never_arrived_seconds", values.neverArrivedSeconds));
     }
@@ -128,7 +129,12 @@ final class ConfigCommand {
         this.reply.accept(
                 this.config.save()
                         ? shown
-                        : Component.empty().append(shown).append("\n" + NOT_SAVED));
+                        : Component.empty()
+                                .append(shown)
+                                .append("\n")
+                                .append(
+                                        Component.literal(NOT_SAVED)
+                                                .withStyle(ChatFormatting.RED)));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -137,7 +143,7 @@ final class ConfigCommand {
             this.changed.run();
             this.reply.accept(this.all());
         } else {
-            this.reply.accept(Component.literal(UNREADABLE));
+            this.reply.accept(Component.literal(UNREADABLE).withStyle(ChatFormatting.RED));
         }
     }
 }

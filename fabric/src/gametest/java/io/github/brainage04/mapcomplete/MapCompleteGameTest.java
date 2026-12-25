@@ -19,7 +19,6 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
@@ -40,7 +39,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,7 +51,6 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.storage.LevelData;
-import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class MapCompleteGameTest implements FabricClientGameTest {
@@ -199,7 +196,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         final String announcement = MapComplete.lastAnnouncement();
         check(
                 announcement.equals(
-                        "Map explored: all 3 map chunks received. WDL capture not confirmed, save"
+                        "Map explored, all 3 map chunks received. WDL capture not confirmed, save"
                                 + " and check."),
                 "explored announcement: " + announcement);
         final List<String> hud = hudText(context);
@@ -242,7 +239,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         ClientGameTestCommands.awaitChat(
                 context,
                 "[MapComplete] Gap in Chunks: 1",
-                "[MapComplete] Map explored: 1 map chunk received.");
+                "[MapComplete] Map explored, 1 map chunk received.");
         check(
                 MapComplete.scan().mapChunks().equals(chunks(0, 0)),
                 "gap 1 map " + describe(context));
@@ -281,7 +278,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         final String explored = MapComplete.lastAnnouncement();
         check(
                 explored.equals(
-                        "Map explored: all 3 map chunks received. WDL capture not confirmed: no"
+                        "Map explored, all 3 map chunks received. WDL capture not confirmed, no"
                                 + " WDL download is running."),
                 "explored announcement: " + explored);
         final List<String> idleHud = hudText(context);
@@ -291,7 +288,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                                 "MapComplete: explored, WDL capture not confirmed (no download running)"),
                 "HUD title: " + idleHud);
         check(
-                idleHud.contains("WDL: not downloading (0/3 map chunks captured)"),
+                idleHud.contains("WDL is not downloading (0/3 map chunks captured)"),
                 "HUD WDL line: " + idleHud);
         context.takeScreenshot("mapcomplete-wdl-not-downloading");
 
@@ -318,7 +315,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 waitingHud.getFirst().equals("MapComplete: explored, waiting for WDL"),
                 "HUD title: " + waitingHud);
         check(
-                waitingHud.stream().anyMatch(line -> line.startsWith("Nearest uncaptured: ")),
+                waitingHud.stream().anyMatch(line -> line.startsWith("Nearest Uncaptured: ")),
                 "HUD points at the uncaptured chunks: " + waitingHud);
         context.takeScreenshot("mapcomplete-wdl-waiting");
 
@@ -525,8 +522,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 check(MapComplete.gap() == 3, "a broken file changed the gap: " + broken);
                 typeCommand(context, "mapcomplete config sounds disable");
                 ClientGameTestCommands.awaitChat(
-                        context,
-                        "[MapComplete] Sounds: disabled\nThis lasts until you close the game");
+                        context, "[MapComplete] Sounds: Off\nThis lasts until you close the game");
                 ClientGameTestCommands.clearChat(context);
                 context.getInput().pressKey(InputConstants.KEY_BACKSLASH);
                 context.waitTicks(2);
@@ -541,7 +537,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
             typeCommand(context, "mapcomplete config reload");
             ClientGameTestCommands.awaitChat(
                     context,
-                    "[MapComplete] Gap in Chunks: 4\nHUD: enabled\nSounds: enabled\nSeconds Until"
+                    "[MapComplete] Gap in Chunks: 4\nHUD: On\nSounds: On\nSeconds Until"
                             + " Never Arrived: 8");
             check(MapComplete.gap() == 4, "reload reads the gap");
 
@@ -579,22 +575,36 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         check(
                 answer.getString().equals(expected.replace("MapComplete: e", "[MapComplete] E")),
                 "the answer reads like the panel: " + answer.getString());
-        for (final Component line : panel) {
-            final String text = line.getString();
-            final TextColor colour = colourOf(answer, text.substring("MapComplete: e".length()));
-            check(
-                    Objects.equals(colour, line.getStyle().getColor()),
-                    "the colour of the panel's line " + text + ": " + colour);
-        }
+        final String state = panel.getFirst().getString().substring("MapComplete: ".length());
+        check(
+                coloured(answer)
+                                .contains(
+                                        coloured(panel.getFirst())
+                                                .replace(
+                                                        "MapComplete: " + state,
+                                                        "E" + state.substring(1)))
+                        && coloured(answer)
+                                .endsWith(
+                                        panel.stream()
+                                                .skip(1)
+                                                .map(
+                                                        line ->
+                                                                coloured(Component.literal("\n"))
+                                                                        + coloured(line))
+                                                .collect(Collectors.joining())),
+                "the answer has the colours of the panel: " + coloured(answer));
     }
 
-    private static @Nullable TextColor colourOf(final Component message, final String text) {
-        return message.visit(
-                        (style, part) ->
-                                part.contains(text) ? Optional.of(style) : Optional.empty(),
-                        Style.EMPTY)
-                .orElseThrow(() -> new AssertionError("no part of the answer holds " + text))
-                .getColor();
+    /** Each part of a message after the name of its colour. */
+    private static String coloured(final Component message) {
+        final StringBuilder parts = new StringBuilder();
+        message.visit(
+                (style, part) -> {
+                    parts.append('<').append(style.getColor()).append('>').append(part);
+                    return Optional.empty();
+                },
+                Style.EMPTY);
+        return parts.toString();
     }
 
     private static void typeCommand(final ClientGameTestContext context, final String command) {

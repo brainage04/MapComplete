@@ -148,7 +148,7 @@ class CompletionTest {
         assertEquals(Optional.of(EnumAnnouncement.NEVER_ARRIVED_LEFT), announcement);
         assertEquals(EnumPhase.NEVER_ARRIVED_LEFT, completion.phase());
         final String message = announcement.orElseThrow().message(onlyNeverArrived(), 0);
-        assertTrue(message.contains("1 edge chunk that never arrived: walk toward it"), message);
+        assertTrue(message.contains("1 edge chunk that never arrived. Walk toward it"), message);
         for (int i = 0; i < 20; i++) {
             assertEquals(Optional.empty(), completion.update(onlyNeverArrived(), recording(A, B)));
             assertNotEquals(EnumPhase.CAPTURED, completion.phase());
