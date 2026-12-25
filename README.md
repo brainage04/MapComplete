@@ -37,7 +37,7 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 - `/mapcomplete config sounds enable | disable | toggle` - plays a sound for each milestone (default: enabled)
 - `/mapcomplete config never_arrived_seconds <0-600>` - the seconds next to a missing chunk before it is listed as never arrived, and 0 turns the hint off (default: 8)
 - `/mapcomplete config reload` - reads the config file again
-- `/mapcompleteconfig` - opens the settings of the panel: its place, colours, width and text style
+- `/mapcompleteconfig` - opens the settings of the panel: its place, colors, width and text style
 - `/hudelementeditor` - moves the panel, a command of HudRendererLib
 
 ## Config

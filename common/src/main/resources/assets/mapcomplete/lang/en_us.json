@@ -27,7 +27,7 @@
   "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.padding.value": "Value",
   "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.textAlignment": "Text Alignment",
   "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.textAlignment.@Tooltip": "Where the name and the value of a line go: to both edges, or together to one side. Automatic is both edges for lists, and otherwise the side of the screen that the element is on.",
-  "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.textColour": "Text Colour",
+  "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.textColour": "Text Color",
   "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.textColour.enabled": "Enabled",
   "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.textColour.value": "Value",
   "text.autoconfig.mapcomplete_panel.option.panel.coreSettings.elementOverrides.textStyle": "Text Style",
