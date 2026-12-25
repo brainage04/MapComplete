@@ -1,0 +1,13 @@
+diff --git a/common/src/main/java/io/github/brainage04/mapcomplete/PanelConfig.java b/common/src/main/java/io/github/brainage04/mapcomplete/PanelConfig.java
+index e46f476..90dae14 100644
+--- a/common/src/main/java/io/github/brainage04/mapcomplete/PanelConfig.java
++++ b/common/src/main/java/io/github/brainage04/mapcomplete/PanelConfig.java
+@@ -20,7 +20,7 @@ public class PanelConfig implements ConfigData {
+                         true,
+                         MapPanel.EDGE_DISTANCE,
+                         MapPanel.EDGE_DISTANCE,
+-                        EnumElementAnchor.TOP_LEFT);
++                        EnumElementAnchor.BOTTOM_LEFT);
+ 
+         public Panel() {
+             this.coreSettings.elementOverrides.maxWidth.enabled = true;
