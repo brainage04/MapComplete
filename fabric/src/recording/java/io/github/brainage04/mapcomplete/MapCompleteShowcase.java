@@ -13,12 +13,15 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
 import io.github.brainage04.minecraftmodconventions.PerformanceOverlayPlacement;
 import io.github.brainage04.minecraftmodconventions.RecordingPerformance;
 import java.util.List;
-import java.lang.reflect.Field;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.Properties;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
@@ -143,7 +146,7 @@ public final class MapCompleteShowcase {
         this.waitUntil(client -> client.player.getAbilities().flying, "the player flies");
         ClientGameTestWaits.waitForWholeView(this.context, SETTLED_TICKS, LOAD_TIMEOUT_TICKS);
 
-        this.context.runOnClient(client -> hideDownloaderHud());
+        hideDownloaderHud();
         this.togglePanel();
         ClientGameTestCommands.clearChat(this.context);
         this.stage(
@@ -397,21 +400,17 @@ public final class MapCompleteShowcase {
         player.teleportTo(player.level(), x, FLIGHT_Y, middle.z, Set.of(), yaw, DOWN, true);
     }
 
-    /** World Downloader draws its status line where the film has its stopwatch. */
+    /**
+     * World Downloader draws its status line where the film has its stopwatch. It reads its
+     * settings again at the start of each download.
+     */
     private static void hideDownloaderHud() {
-        final Properties settings = new Properties();
-        settings.setProperty("showHud", "false");
         try {
-            final Field current =
-                    Class.forName("world.thearchive.wdl.Wdl").getDeclaredField("currentConfig");
-            current.setAccessible(true);
-            current.set(
-                    null,
-                    Class.forName("world.thearchive.wdl.core.WdlConfig")
-                            .getMethod("parse", Properties.class)
-                            .invoke(null, settings));
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("World Downloader keeps its settings elsewhere", e);
+            Files.writeString(
+                    FabricLoader.getInstance().getConfigDir().resolve("wdl.properties"),
+                    "showHud=false\n");
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
         }
     }
 
