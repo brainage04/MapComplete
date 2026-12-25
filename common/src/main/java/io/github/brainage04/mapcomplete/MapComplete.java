@@ -395,8 +395,7 @@ public final class MapComplete {
                         case ABSENT, UNREADABLE ->
                                 Component.literal("explored, WDL capture not confirmed");
                     };
-            case CAPTURED ->
-                    Component.literal("safe to save").withStyle(ChatFormatting.GREEN);
+            case CAPTURED -> Component.literal("safe to save").withStyle(ChatFormatting.GREEN);
         };
     }
 
