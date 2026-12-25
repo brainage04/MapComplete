@@ -631,9 +631,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
     }
 
     private static void typeCommand(final ClientGameTestContext context, final String command) {
-        context.setScreen(() -> new ChatScreen("", false));
-        context.getInput().typeChars("/" + command);
-        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        ClientGameTestCommands.typeCommand(context, command, 0);
         context.waitTicks(2);
     }
 
