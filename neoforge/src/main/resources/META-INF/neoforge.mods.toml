@@ -40,6 +40,6 @@ side="CLIENT"
 [[dependencies.mapcomplete]]
 modId="hudrendererlib"
 type="required"
-versionRange="[${hudrendererlib_version},3.0.0)"
+versionRange="[${hudrendererlib_version},)"
 ordering="AFTER"
 side="CLIENT"
