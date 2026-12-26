@@ -18,12 +18,15 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -50,6 +53,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class MapCompleteGameTest implements FabricClientGameTest {
@@ -157,6 +161,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
         check(
                 MapComplete.phase() == Completion.EnumPhase.SEARCHING,
                 "the first view is not the whole map: " + describe(context));
+        checkDirection(context);
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -185,6 +190,40 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 MapComplete.scan().mapChunks().equals(mapChunks()),
                 "map chunks " + describe(context));
         check(MapComplete.scan().neverArrived().isEmpty(), "every chunk arrived");
+    }
+
+    /** The player looks south, so what lies in the south is straight ahead. */
+    private static void checkDirection(final ClientGameTestContext context) {
+        final Map<String, String> arrows =
+                Map.of(
+                        "S", "↑", "SW", "↗", "W", "→", "NW", "↘", "N", "↓", "NE", "↙", "E", "←",
+                        "SE", "↖");
+        context.runOnClient(client -> client.player.setYRot(0.0F));
+        final String line =
+                hudText(context).stream()
+                        .filter(text -> text.startsWith("Nearest unknown: "))
+                        .findFirst()
+                        .orElseThrow();
+        final Matcher parts =
+                Pattern.compile(".*: (.) .* ([NESW]+) \\(chunk (-?\\d+), (-?\\d+)\\)")
+                        .matcher(line);
+        check(parts.matches(), "the panel names the nearest unknown chunk: " + line);
+        final ChunkPos chunk =
+                new ChunkPos(Integer.parseInt(parts.group(3)), Integer.parseInt(parts.group(4)));
+        final Vec3 way =
+                context.computeOnClient(
+                        client ->
+                                Vec3.atBottomCenterOf(chunk.getMiddleBlockPosition(0))
+                                        .subtract(client.player.position())
+                                        .horizontal()
+                                        .normalize());
+        final double diagonal = Math.sin(Math.PI / 8.0);
+        final String compass =
+                (way.z < -diagonal ? "N" : way.z > diagonal ? "S" : "")
+                        + (way.x < -diagonal ? "W" : way.x > diagonal ? "E" : "");
+        check(
+                parts.group(2).equals(compass) && parts.group(1).equals(arrows.get(compass)),
+                "the arrow points to the chunk in the " + compass + ": " + line);
     }
 
     private static void checkWithoutDownloader(
@@ -231,6 +270,13 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 MapComplete.scan().mapChunks().equals(mapChunks()),
                 "separate island stays out " + describe(context));
 
+        typeCommand(context, "mapcomplete start 4 0");
+        context.waitTicks(2 * MapComplete.SCAN_INTERVAL_TICKS + 1);
+        check(
+                MapComplete.scan().mapChunks().equals(mapChunks()),
+                "another start keeps the chunks received so far " + describe(context));
+        typeCommand(context, "mapcomplete start 0 0");
+
         final List<Identifier> sounds = new CopyOnWriteArrayList<>();
         final SoundEventListener listener =
                 (sound, event, range) -> sounds.add(sound.getIdentifier());
@@ -273,6 +319,36 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 client -> MapComplete.start() == ChunkPos.pack(0, 0),
                 100,
                 () -> "start command");
+
+        // The island is out of view here, but chunks within the gap of it are in view.
+        final ChunkPos arrival = new ChunkPos(MAP_ISLANDS[2][0] + 7, MAP_ISLANDS[2][1]);
+        final long nextToTheIsland =
+                ChunkPos.pack(MAP_ISLANDS[2][0] + MapComplete.gap() + 1, MAP_ISLANDS[2][1]);
+        server.runOnServer(
+                minecraftServer ->
+                        player(minecraftServer)
+                                .teleportTo(
+                                        minecraftServer.getLevel(Level.NETHER),
+                                        arrival.getMiddleBlockX(),
+                                        GROUND_Y,
+                                        arrival.getMiddleBlockZ(),
+                                        Set.of(),
+                                        0.0F,
+                                        0.0F,
+                                        true));
+        waitUntil(
+                context,
+                client ->
+                        client.level.dimension() == Level.NETHER
+                                && !MapComplete.startPending()
+                                && MapComplete.scan().mapChunks().contains(nextToTheIsland),
+                600,
+                () -> "tracking did not start in the Nether: " + describe(context));
+        check(
+                !MapComplete.scan()
+                        .mapChunks()
+                        .contains(ChunkPos.pack(MAP_ISLANDS[2][0], MAP_ISLANDS[2][1])),
+                "chunks of the Overworld stay out of the Nether's map " + describe(context));
     }
 
     private static void captureWithWdl(
