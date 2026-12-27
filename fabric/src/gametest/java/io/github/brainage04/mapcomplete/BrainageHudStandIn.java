@@ -62,18 +62,31 @@ final class BrainageHudStandIn implements ICoreHudElement<ICoreSettingsContainer
                     _ -> {
                         checkShown();
                         checkApart(position);
-                        checkApart(keystrokes);
+                        checkBelow(keystrokes);
                     });
         }
         keystrokes.height = TALL;
         context.getInput().resizeWindow(WINDOWS[0][0], WINDOWS[0][1]);
         context.waitTicks(SETTLE_TICKS);
-        context.runOnClient(_ -> checkShown());
+        context.runOnClient(
+                _ -> {
+                    checkShown();
+                    if (isShown(corners(keystrokes.settings))) {
+                        throw new AssertionError("The window has room for both elements");
+                    }
+                });
+    }
+
+    private static CoreSettings panelSettings() {
+        return AutoConfig.getConfigHolder(PanelConfig.class).getConfig().panel.coreSettings;
     }
 
     private static ElementCorners panel() {
-        return corners(
-                AutoConfig.getConfigHolder(PanelConfig.class).getConfig().panel.coreSettings);
+        return corners(panelSettings());
+    }
+
+    private static boolean isShown(final ElementCorners box) {
+        return box.right > box.left && box.bottom > box.top;
     }
 
     private static ElementCorners corners(final CoreSettings settings) {
@@ -82,9 +95,9 @@ final class BrainageHudStandIn implements ICoreHudElement<ICoreSettingsContainer
 
     private static void checkShown() {
         final ElementCorners panel = panel();
-        if (panel.left < 0
+        if (!isShown(panel)
+                || panel.left < 0
                 || panel.top < 0
-                || panel.right <= panel.left
                 || panel.right > HudRenderer.getScaledWidth()
                 || panel.bottom > HudRenderer.getScaledHeight()) {
             throw new AssertionError("The panel is not on the screen: " + text(panel));
@@ -94,7 +107,7 @@ final class BrainageHudStandIn implements ICoreHudElement<ICoreSettingsContainer
     private static void checkApart(final BrainageHudStandIn element) {
         final ElementCorners panel = panel();
         final ElementCorners other = corners(element.settings);
-        if (other.right <= other.left) {
+        if (!isShown(other)) {
             throw new AssertionError(element.settings.elementName + " is not shown");
         }
         if (panel.left < other.right
@@ -104,6 +117,16 @@ final class BrainageHudStandIn implements ICoreHudElement<ICoreSettingsContainer
             throw new AssertionError(
                     "The panel %s covers the %s %s"
                             .formatted(text(panel), element.settings.elementName, text(other)));
+        }
+    }
+
+    private static void checkBelow(final BrainageHudStandIn element) {
+        final ElementCorners other = corners(element.settings);
+        if (!HudRenderer.areStacked(element.settings, panelSettings())
+                || panel().top != other.bottom) {
+            throw new AssertionError(
+                    "The panel %s is not below the %s %s"
+                            .formatted(text(panel()), element.settings.elementName, text(other)));
         }
     }
 

@@ -14,10 +14,10 @@ final class MapPanel implements IBasicCoreHudElement<PanelConfig.Panel> {
     /** Longer lines go on in the next row, clear of WDL's display at the top. */
     static final int LINE_WIDTH = 176;
 
-    /** BrainageHUD fills the top-left corner, and has room for the panel below this element. */
+    /** The panel hangs below this element of BrainageHUD, which has others in the top-left. */
     static final String BRAINAGEHUD_ELEMENT = "Keystrokes HUD";
 
-    /** Below the default of 0, so that the panel stays when its stack has too little room. */
+    /** The highest number goes first when a stack has too little room, and the default is 0. */
     private static final int LEAVE_OUT_LAST = -1;
 
     static void register() {

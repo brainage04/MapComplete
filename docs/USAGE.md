@@ -56,7 +56,7 @@ If the waiting lobby is within *gap* empty chunks of the map, it is simply part 
 
 ## Panel, keys and commands
 
-The panel starts in the top-left corner, or below the Keystrokes HUD when [BrainageHUD](https://github.com/brainage04/BrainageHUD) is installed, and hides with the rest of the HUD on F1. `/hudelementeditor` moves it, and `/mapcompleteconfig` changes how it looks:
+By default, the panel is in the top-left corner, or below the Keystrokes HUD of [BrainageHUD](https://github.com/brainage04/BrainageHUD) when that is installed. It hides with the rest of the HUD on F1. `/hudelementeditor` moves it, and `/mapcompleteconfig` changes how it looks. A panel that is already in `config/mapcomplete_panel.json` keeps its place until you move it:
 
 ```
 MapComplete: exploring
