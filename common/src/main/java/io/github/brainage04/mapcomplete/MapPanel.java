@@ -17,7 +17,6 @@ final class MapPanel implements IBasicCoreHudElement<PanelConfig.Panel> {
     /** The panel hangs below this element of BrainageHUD, which has others in the top-left. */
     static final String BRAINAGEHUD_ELEMENT = "Keystrokes HUD";
 
-    /** The highest number goes first when a stack has too little room, and the default is 0. */
     private static final int LEAVE_OUT_LAST = -1;
 
     static void register() {
