@@ -631,7 +631,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
     }
 
     private static void typeCommand(final ClientGameTestContext context, final String command) {
-        ClientGameTestCommands.typeCommand(context, command, 0);
+        ClientGameTestCommands.typeCommand(context, command);
         context.waitTicks(2);
     }
 

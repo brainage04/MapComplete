@@ -74,7 +74,6 @@ public final class MapCompleteShowcase {
     private static final float DOWN = 18.0F;
 
     private static final int TIMEOUT_TICKS = 600;
-    private static final int TYPED_TICKS = 8;
     private static final int READ_TICKS = 20;
 
     private static final int GUI_SCALE = 2;
@@ -218,7 +217,7 @@ public final class MapCompleteShowcase {
                     ClientGameTestStages.hold(
                             () ->
                                     ClientGameTestCommands.typeCommand(
-                                            this.context, "wdl start islands", TYPED_TICKS));
+                                            this.context, "wdl start islands"));
                     this.expectInScene("MapComplete: explored, waiting for WDL");
                 });
         this.expect("Nearest Uncaptured: ");
@@ -328,8 +327,7 @@ public final class MapCompleteShowcase {
     }
 
     private void type(final String command) {
-        ClientGameTestStages.hold(
-                () -> ClientGameTestCommands.typeCommand(this.context, command, TYPED_TICKS));
+        ClientGameTestStages.hold(() -> ClientGameTestCommands.typeCommand(this.context, command));
         this.context.waitTicks(ANSWER_TICKS);
     }
 
