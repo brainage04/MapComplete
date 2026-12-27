@@ -2,6 +2,7 @@ package io.github.brainage04.mapcomplete;
 
 import io.github.brainage04.hudrendererlib.config.core.CoreSettings;
 import io.github.brainage04.hudrendererlib.config.core.EnumElementAnchor;
+import io.github.brainage04.hudrendererlib.config.core.EnumLinkSide;
 import io.github.brainage04.hudrendererlib.config.core.ICoreSettingsContainer;
 import me.shedaniel.autoconfig.ConfigData;
 import me.shedaniel.autoconfig.annotation.Config;
@@ -25,6 +26,7 @@ public class PanelConfig implements ConfigData {
         public Panel() {
             this.coreSettings.elementOverrides.maxWidth.enabled = true;
             this.coreSettings.elementOverrides.maxWidth.value = MapPanel.LINE_WIDTH;
+            this.coreSettings.linkedTo(MapPanel.BRAINAGEHUD_ELEMENT, EnumLinkSide.BELOW);
         }
 
         @Override

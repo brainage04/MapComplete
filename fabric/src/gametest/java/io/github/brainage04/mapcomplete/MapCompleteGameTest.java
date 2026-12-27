@@ -291,6 +291,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
                 client -> MapComplete.start() == ChunkPos.pack(0, 0),
                 100,
                 () -> "start command");
+        BrainageHudStandIn.checkPanel(context);
     }
 
     private static void captureWithWdl(
