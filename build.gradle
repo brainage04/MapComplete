@@ -1,0 +1,28 @@
+plugins {
+	id 'io.github.brainage04.multiloader-mod-conventions' version "${minecraftmodconventions_version}"
+}
+
+multiLoaderModConventions {
+	// Client-only mod: NeoForge GameTests run on a dedicated server, where this mod does nothing.
+	neoForgeGameTests = false
+	publishing = false
+}
+
+// Archive World Downloader is optional, so nothing here reaches a release JAR.
+subprojects {
+	repositories {
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'Modrinth'
+					url = 'https://api.modrinth.com/maven'
+				}
+			}
+			filter { includeGroup 'maven.modrinth' }
+		}
+		exclusiveContent {
+			forRepository { maven { url = 'https://maven.shedaniel.me/' } }
+			filter { includeGroup 'me.shedaniel.cloth' }
+		}
+	}
+}

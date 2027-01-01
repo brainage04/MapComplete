@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "Tells you when you have received every chunk of a map and when World Downloader has captured them",
+	"authors": [
+		"brainage04"
+	],
+	"contact": {
+		"homepage": "https://github.com/brainage04/MapComplete",
+		"sources": "https://github.com/brainage04/MapComplete",
+		"issues": "https://github.com/brainage04/MapComplete/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/mapcomplete/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.brainage04.mapcomplete.fabric.MapCompleteFabric"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*",
+		"cloth-config": ">=${cloth_config_version}",
+		"hudrendererlib": ">=${hudrendererlib_version}"
+	},
+	"suggests": {
+		"wdl": "*"
+	},
+	"mixins": [
+		"mapcomplete.mixins.json"
+	],
+	"accessWidener": "mapcomplete.accesswidener"
+}

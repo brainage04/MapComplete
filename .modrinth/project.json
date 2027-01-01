@@ -1,0 +1,14 @@
+{
+  "categories": [
+    "utility"
+  ],
+  "wiki_url": "https://github.com/brainage04/MapComplete#readme",
+  "dependency_overrides": {
+    "hudrendererlib": {
+      "project_slug": "hud-renderer-lib"
+    },
+    "cloth-config": {
+      "project_slug": "cloth-config"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gallery": [
+    {
+      "path": "gallery/01-what-is-missing.jpg",
+      "title": "See what is missing on a server map",
+      "description": "See what is missing on a server map"
+    },
+    {
+      "path": "gallery/02-safe-to-save.jpg",
+      "title": "A green line tells you when the map is safe to save",
+      "description": "A green line tells you when the map is safe to save"
+    }
+  ]
+}
