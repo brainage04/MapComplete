@@ -525,6 +525,13 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
             final String saved = Files.readString(file);
             check(saved.contains("\"never_arrived_seconds\": 5"), "saved settings: " + saved);
 
+            final String edited = "{\"gap\": 4, \"unknown\": 1}";
+            Files.writeString(file, edited);
+            typeCommand(context, "mapcomplete config sounds disable");
+            ClientGameTestCommands.awaitChat(context, "This lasts until you close the game");
+            check(Files.readString(file).equals(edited), "a command overwrote an external edit");
+            ClientGameTestCommands.clearChat(context);
+
             for (final String broken :
                     List.of(
                             "",

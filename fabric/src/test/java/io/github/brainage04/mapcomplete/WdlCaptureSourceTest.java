@@ -67,6 +67,47 @@ class WdlCaptureSourceTest {
     }
 
     @Test
+    void aSaveEndingDuringTheSnapshotCannotAnnounceSafeToSave() {
+        this.state = CaptureState.SAVING;
+        this.savedChunks.add(OVERWORLD, A);
+        this.savedChunks.add(OVERWORLD, B);
+        final WdlCaptureSource finishing =
+                new WdlCaptureSource(
+                        () -> this.state,
+                        () -> {
+                            this.state = CaptureState.IDLE;
+                            return this.savedChunks;
+                        });
+        final Completion completion = new Completion();
+        assertEquals(
+                Completion.EnumAnnouncement.EXPLORED_NOT_DOWNLOADING,
+                completion.update(exploredAb(), finishing.read(OVERWORLD)).orElseThrow());
+        assertEquals(exploredAb().mapChunks(), completion.uncaptured());
+    }
+
+    @Test
+    void aRestartDoesNotCreditTheNewDownloadWithThePreviousSave() {
+        this.state = CaptureState.SAVING;
+        this.savedChunks.add(OVERWORLD, A);
+        this.savedChunks.add(OVERWORLD, B);
+        final WdlCaptureSource restarting =
+                new WdlCaptureSource(
+                        () -> this.state,
+                        () -> {
+                            this.state = CaptureState.RECORDING;
+                            return this.savedChunks;
+                        });
+        final Completion completion = new Completion();
+        assertEquals(
+                Completion.EnumAnnouncement.EXPLORED_WAITING,
+                completion.update(exploredAb(), restarting.read(OVERWORLD)).orElseThrow());
+        assertEquals(exploredAb().mapChunks(), completion.uncaptured());
+        assertEquals(
+                Completion.EnumAnnouncement.CAPTURED,
+                completion.update(exploredAb(), restarting.read(OVERWORLD)).orElseThrow());
+    }
+
+    @Test
     void downloaderThatHasNotCapturedATrackedChunkKeepsItUnconfirmed() {
         this.state = CaptureState.RECORDING;
         this.savedChunks.add(OVERWORLD, A);

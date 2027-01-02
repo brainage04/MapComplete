@@ -196,6 +196,20 @@ class MapTrackerTest {
     }
 
     @Test
+    void changingTheTimeoutAlsoForgetsPartlyElapsedWaits() {
+        final MapTracker tracker = new MapTracker(0);
+        tracker.observe(0, 0, true);
+        tracker.noteMissing(1, 0, 150, 160);
+        tracker.forgetNeverArrived();
+        tracker.noteMissing(1, 0, 10, 100);
+        final long edge = ChunkPos.pack(1, 0);
+        assertTrue(tracker.scan().frontier().contains(edge));
+        assertTrue(tracker.scan().neverArrived().isEmpty());
+        tracker.noteMissing(1, 0, 90, 100);
+        assertEquals(chunks(1, 0), tracker.scan().neverArrived());
+    }
+
+    @Test
     void neverArrivedLimitOfZeroTurnsTheHintOff() {
         final MapTracker tracker = new MapTracker(3);
         tracker.setStart(0, 0);
