@@ -629,7 +629,7 @@ public final class MapCompleteGameTest implements FabricClientGameTest {
 
     private static String coloured(final Component message) {
         final StringBuilder parts = new StringBuilder();
-        message.visit(
+        message.visitWithoutResult(
                 (style, part) -> {
                     parts.append('<').append(style.getColor()).append('>').append(part);
                     return Optional.empty();

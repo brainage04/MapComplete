@@ -197,17 +197,13 @@ public final class MapComplete {
                                             SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
                             case EXPLORED_WAITING ->
                                     SimpleSoundInstance.forUI(
-                                            SoundEvents.NOTE_BLOCK_PLING.value(),
-                                            WAITING_PITCH,
-                                            1.0F);
+                                            SoundEvents.NOTE_BLOCK_PLING, WAITING_PITCH, 1.0F);
                             case EXPLORED_UNCONFIRMED, EXPLORED_NOT_DOWNLOADING ->
                                     SimpleSoundInstance.forUI(
-                                            SoundEvents.NOTE_BLOCK_BASS.value(),
-                                            UNCONFIRMED_PITCH,
-                                            1.0F);
+                                            SoundEvents.NOTE_BLOCK_BASS, UNCONFIRMED_PITCH, 1.0F);
                             case NEVER_ARRIVED_LEFT ->
                                     SimpleSoundInstance.forUI(
-                                            SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), 1.0F, 1.0F);
+                                            SoundEvents.NOTE_BLOCK_DIDGERIDOO, 1.0F, 1.0F);
                         });
     }
 
