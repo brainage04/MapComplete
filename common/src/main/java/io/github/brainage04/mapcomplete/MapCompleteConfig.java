@@ -32,7 +32,7 @@ public final class MapCompleteConfig {
 
     private final Path file;
     private Values values = new Values();
-    private boolean readable;
+    private String loadedText;
 
     public MapCompleteConfig(final Path file) {
         this.file = file;
@@ -45,23 +45,30 @@ public final class MapCompleteConfig {
             if (Files.notExists(this.file)) {
                 this.write(new Values());
             }
-            this.values = parse(Files.readString(this.file));
-            this.readable = true;
+            final String text = Files.readString(this.file);
+            this.values = parse(text);
+            this.loadedText = text;
         } catch (IOException | JsonParseException failure) {
             MapComplete.LOGGER.warn(
                     "Could not read {}: {}", this.file, failure.toString().replaceAll("\\s+", " "));
-            this.readable = false;
+            this.loadedText = null;
         }
-        return this.readable;
+        return this.loadedText != null;
     }
 
     /** Returns false when the settings only last until the game closes. */
     public boolean save() {
-        if (!this.readable) {
+        if (this.loadedText == null) {
             return false;
         }
         try {
-            this.write(this.values);
+            if (!this.loadedText.equals(Files.readString(this.file))) {
+                MapComplete.LOGGER.warn(
+                        "{} changed on disk; use /mapcomplete config reload before saving.",
+                        this.file);
+                return false;
+            }
+            this.loadedText = this.write(this.values);
             return true;
         } catch (IOException failure) {
             MapComplete.LOGGER.warn("Could not save {}: {}", this.file, failure.toString());
@@ -73,11 +80,18 @@ public final class MapCompleteConfig {
         return this.values;
     }
 
-    private void write(final Values written) throws IOException {
-        Files.createDirectories(this.file.getParent());
-        final Path complete = this.file.resolveSibling(this.file.getFileName() + ".tmp");
-        Files.writeString(complete, GSON.toJson(written) + "\n");
-        Files.move(complete, this.file, StandardCopyOption.ATOMIC_MOVE);
+    private String write(final Values written) throws IOException {
+        final Path directory = Files.createDirectories(this.file.toAbsolutePath().getParent());
+        final String text = GSON.toJson(written) + "\n";
+        final Path complete =
+                Files.createTempFile(directory, this.file.getFileName() + ".", ".tmp");
+        try {
+            Files.writeString(complete, text);
+            Files.move(complete, this.file, StandardCopyOption.ATOMIC_MOVE);
+            return text;
+        } finally {
+            Files.deleteIfExists(complete);
+        }
     }
 
     private static Values parse(final String json) {

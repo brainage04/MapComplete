@@ -44,6 +44,8 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 
 Settings are stored in `config/mapcomplete.json`, which is created on first start. Each key is the name in its command, such as `gap`. A file that cannot be read or has an unknown key stays untouched, and the current settings stay, or the defaults at startup.
 
+After editing the file outside the game, run `/mapcomplete config reload`. Until then, commands change settings for the current session only and leave your edits on disk untouched.
+
 The place, the look and the on/off switch of the panel are in `config/mapcomplete_panel.json`. Move the panel with `/hudelementeditor`, or change it on the screen that `/mapcompleteconfig` opens.
 
 ## Compatibility

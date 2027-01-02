@@ -83,6 +83,7 @@ public final class MapTracker {
     /** The chunks count as unknown again until they have been missing for the new time. */
     public void forgetNeverArrived() {
         this.known.values().removeIf(state -> state == NEVER_ARRIVED);
+        this.missingTicks.clear();
         this.startsOver = true;
     }
 
