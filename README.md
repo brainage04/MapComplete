@@ -1,6 +1,6 @@
 # MapComplete
 
-MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tells you when you have received every chunk of the map you are standing on, and when [Archive World Downloader](https://github.com/thearchive-world/archive-world-downloader) (WDL) has captured all of them. It works on any server, needs nothing installed there and never sends anything to the server.
+MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.4.1 that tells you when you have received every chunk of the map you are standing on, and when [Archive World Downloader](https://github.com/thearchive-world/archive-world-downloader) (WDL) has captured all of them. It works on any server, needs nothing installed there and never sends anything to the server.
 
 ## Features
 
@@ -15,11 +15,11 @@ MapComplete is a client-only Fabric and NeoForge mod for Minecraft 26.3 that tel
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4.1
 - Java 25+
-- [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
-- [HudRendererLib](https://github.com/brainage04/HudRendererLib) 2.1.0+ ([download the latest release](https://github.com/brainage04/HudRendererLib/releases/latest))
-- [Cloth Config](https://modrinth.com/mod/cloth-config) 26.3.159+ ([download the latest release](https://modrinth.com/mod/cloth-config/versions))
+- [Fabric Loader](https://fabricmc.net/use/) 0.20.0+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.4.0.0-beta+
+- [HudRendererLib](https://github.com/brainage04/HudRendererLib) 1.0.0+ ([download the latest release](https://github.com/brainage04/HudRendererLib/releases/latest))
+- [Cloth Config](https://modrinth.com/mod/cloth-config) 26.4.173+ ([download the latest release](https://modrinth.com/mod/cloth-config/versions))
 
 ## Commands/Keybinds
 
@@ -50,7 +50,7 @@ The place, the look and the on/off switch of the panel are in `config/mapcomplet
 
 ## Compatibility
 
-[Archive World Downloader](https://github.com/thearchive-world/archive-world-downloader) 1.3.0+26.3 is the tested version, and a WDL version whose capture-record internals differ makes the panel say its records are unreadable
+[Archive World Downloader](https://github.com/thearchive-world/archive-world-downloader) 1.4.0+26.4 is the tested version, and a WDL version whose capture-record internals differ makes the panel say its records are unreadable
 
 ## Documentation
 
