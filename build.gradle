@@ -3,8 +3,9 @@ plugins {
 }
 
 multiLoaderModConventions {
-	// Client-only mod: NeoForge GameTests run on a dedicated server, where this mod does nothing.
+	// Client-only mod: NeoForge/Forge GameTests run on a dedicated server, where this mod does nothing.
 	neoForgeGameTests = false
+	forgeGameTests = false
 	publishing = false
 }
 
@@ -20,9 +21,13 @@ subprojects {
 			}
 			filter { includeGroup 'maven.modrinth' }
 		}
-		exclusiveContent {
-			forRepository { maven { url = 'https://maven.shedaniel.me/' } }
-			filter { includeGroup 'me.shedaniel.cloth' }
+		if (project.name == 'forge') {
+			maven { url = 'https://maven.shedaniel.me/' }
+		} else {
+			exclusiveContent {
+				forRepository { maven { url = 'https://maven.shedaniel.me/' } }
+				filter { includeGroup 'me.shedaniel.cloth' }
+			}
 		}
 	}
 }

@@ -1,0 +1,57 @@
+workspaceDependencies {
+	siblingMaven('HudRendererLib') {
+		coordinate.set("io.github.brainage04:hudrendererlib-forge:${rootProject.hudrendererlib_version}")
+		siblingDirectory.set(rootProject.layout.projectDirectory.dir('../HudRendererLib'))
+	}
+}
+
+dependencies {
+	implementation "me.shedaniel.cloth:cloth-config-forge:${rootProject.cloth_config_version}"
+	implementation "io.github.brainage04:hudrendererlib-forge:${rootProject.hudrendererlib_version}"
+}
+
+def forgeClientGameTestDir = rootProject.file('run/clientGameTest/forge')
+def forgeClientGameTestWorld = new File(forgeClientGameTestDir, "saves/${rootProject.mod_id}-client-gametest")
+def forgeClientGameTestLog = new File(forgeClientGameTestDir, 'logs/latest.log')
+def forgeClientGameTestFmlConfig = new File(forgeClientGameTestDir, 'config/fml.toml')
+
+loom {
+	runs {
+		clientGameTest {
+			client()
+			name 'Forge Client GameTest'
+			source sourceSets.gametest
+			runDir forgeClientGameTestDir.absolutePath
+			property 'minecraftmodconventions.forgeClientGameTest', 'true'
+			property 'devauth.enabled', 'false'
+			programArgs '--username', 'GameTest'
+		}
+	}
+}
+
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	useXvfb.set(true)
+	environment 'ALSOFT_DRIVERS', 'null'
+	doFirst('prepareForgeClientGameTestRun') {
+		delete forgeClientGameTestWorld, forgeClientGameTestLog
+		forgeClientGameTestFmlConfig.parentFile.mkdirs()
+		forgeClientGameTestFmlConfig.text = 'earlyWindowControl = false\n'
+		def optionsFile = new File(forgeClientGameTestDir, 'options.txt')
+		optionsFile.text = [
+			'tutorialStep:none',
+			'onboardAccessibility:false',
+			'joinedFirstServer:true',
+			'skipMultiplayerWarning:true',
+			'pauseOnLostFocus:false',
+			'renderDistance:3',
+			'simulationDistance:3',
+			'soundCategory_master:0.0',
+		].join('\n') + '\n'
+	}
+	doLast('requireForgeClientGameTestPass') {
+		if (!forgeClientGameTestLog.isFile() || !forgeClientGameTestLog.text.contains('FORGE_CLIENT_GAMETEST_PASS')) {
+			throw new GradleException(
+					"The Forge client GameTest did not log FORGE_CLIENT_GAMETEST_PASS, so an assertion failed or the client stopped early. See ${forgeClientGameTestLog}")
+		}
+	}
+}
